@@ -1585,10 +1585,17 @@ async function runGeminiVisionOcr() {
 // 10. ZÁLOHOVÁNÍ A GOOGLE SHEETS
 // ==========================================================================
 
+function buildExportBackupPayload() {
+  return {
+    chapters: Array.isArray(state.data.chapters) ? state.data.chapters : []
+  };
+}
+
 function exportBackupJson() {
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state.data, null, 2));
+  const payload = buildExportBackupPayload();
+  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(payload, null, 2));
   const downloadAnchor = document.createElement('a');
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = state.getTodayDateString();
   downloadAnchor.setAttribute("href", dataStr);
   downloadAnchor.setAttribute("download", `anglicke-karticky-zaloha-${dateStr}.json`);
   document.body.appendChild(downloadAnchor);
@@ -1602,10 +1609,20 @@ function importBackupJson(file) {
   reader.onload = (e) => {
     try {
       const imported = JSON.parse(e.target.result);
-      if (imported.chapters && Array.isArray(imported.chapters)) {
-        state.data = imported;
+      if (imported && Array.isArray(imported.chapters)) {
+        imported.chapters.forEach(chap => {
+          if (Array.isArray(chap.words)) {
+            chap.words.forEach(w => {
+              w.cz = normalizeAllCaps(w.cz);
+              w.en = normalizeAllCaps(w.en);
+            });
+          } else {
+            chap.words = [];
+          }
+        });
+        state.data.chapters = imported.chapters;
         state.saveData();
-        alert("Záloha byla úspěšně obnovena!");
+        alert("Záloha kapitol a slovíček byla úspěšně obnovena!");
         renderDashboard();
         closeAllModals();
       } else {
