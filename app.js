@@ -7,62 +7,8 @@
 // 1. VÝCHOZÍ DATA A INICIALIZACE
 // ==========================================================================
 
-const DEFAULT_CHAPTERS = [
-  {
-    id: "chap_animals",
-    title: "Unit 1: Zvířata (Animals)",
-    icon: "🐾",
-    words: [
-      { id: "w_1", cz: "Pes", en: "Dog", level: 0 },
-      { id: "w_2", cz: "Kočka", en: "Cat", level: 0 },
-      { id: "w_3", cz: "Králík", en: "Rabbit", level: 0 },
-      { id: "w_4", cz: "Lev", en: "Lion", level: 0 },
-      { id: "w_5", cz: "Slon", en: "Elephant", level: 0 },
-      { id: "w_6", cz: "Kůň", en: "Horse", level: 0 },
-      { id: "w_7", cz: "Pták", en: "Bird", level: 0 },
-      { id: "w_8", cz: "Opice", en: "Monkey", level: 0 },
-      { id: "w_9", cz: "Medvěd", en: "Bear", level: 0 },
-      { id: "w_10", cz: "Had", en: "Snake", level: 0 },
-      { id: "w_11", cz: "Tygr", en: "Tiger", level: 0 },
-      { id: "w_12", cz: "Delfín", en: "Dolphin", level: 0 }
-    ]
-  },
-  {
-    id: "chap_food",
-    title: "Unit 2: Jídlo a pití (Food & Drink)",
-    icon: "🍎",
-    words: [
-      { id: "w_13", cz: "Jablko", en: "Apple", level: 0 },
-      { id: "w_14", cz: "Chléb", en: "Bread", level: 0 },
-      { id: "w_15", cz: "Voda", en: "Water", level: 0 },
-      { id: "w_16", cz: "Sýr", en: "Cheese", level: 0 },
-      { id: "w_17", cz: "Mléko", en: "Milk", level: 0 },
-      { id: "w_18", cz: "Kuře", en: "Chicken", level: 0 },
-      { id: "w_19", cz: "Polévka", en: "Soup", level: 0 },
-      { id: "w_20", cz: "Čokoláda", en: "Chocolate", level: 0 },
-      { id: "w_21", cz: "Banán", en: "Banana", level: 0 },
-      { id: "w_22", cz: "Zmrzlina", en: "Ice cream", level: 0 }
-    ]
-  },
-  {
-    id: "chap_school",
-    title: "Unit 3: Škola a třída (School & Class)",
-    icon: "🎒",
-    words: [
-      { id: "w_23", cz: "Kniha", en: "Book", level: 0 },
-      { id: "w_24", cz: "Tužka", en: "Pencil", level: 0 },
-      { id: "w_25", cz: "Učitel", en: "Teacher", level: 0 },
-      { id: "w_26", cz: "Lavice / stůl", en: "Desk", level: 0 },
-      { id: "w_27", cz: "Batoh", en: "Backpack", level: 0 },
-      { id: "w_28", cz: "Pravítko", en: "Ruler", level: 0 },
-      { id: "w_29", cz: "Sešit", en: "Notebook", level: 0 },
-      { id: "w_30", cz: "Třída (místnost)", en: "Classroom", level: 0 },
-      { id: "w_31", cz: "Guma na mazání", en: "Eraser", level: 0 },
-      { id: "w_32", cz: "Domácí úkol", en: "Homework", level: 0 }
-    ]
-  }
-];
-
+const DEFAULT_CHAPTERS = [];
+const LEGACY_DEMO_CHAPTER_IDS = new Set(["chap_animals", "chap_food", "chap_school"]);
 const DEFAULT_GEMINI_KEY = "";
 
 class AppState {
@@ -100,6 +46,11 @@ class AppState {
           changed = true;
         }
         if (Array.isArray(parsed.chapters)) {
+          const filteredChapters = parsed.chapters.filter(c => !LEGACY_DEMO_CHAPTER_IDS.has(c.id));
+          if (filteredChapters.length !== parsed.chapters.length) {
+            parsed.chapters = filteredChapters;
+            changed = true;
+          }
           parsed.chapters.forEach(chap => {
             if (Array.isArray(chap.words)) {
               chap.words.forEach(w => {
@@ -123,7 +74,7 @@ class AppState {
       console.warn("Chyba při načítání z LocalStorage:", e);
     }
     const initial = {
-      chapters: DEFAULT_CHAPTERS,
+      chapters: [...DEFAULT_CHAPTERS],
       todayDate: this.getTodayDateString(),
       todayCount: 0,
       googleSheetsUrl: "",
@@ -354,6 +305,20 @@ function renderDashboard() {
 
   const container = document.getElementById('chapters-list');
   container.innerHTML = "";
+
+  if (sortedChapters.length === 0) {
+    const emptyCard = document.createElement('div');
+    emptyCard.className = "chapter-card";
+    emptyCard.style.textAlign = "center";
+    emptyCard.style.padding = "28px 20px";
+    emptyCard.innerHTML = `
+      <div style="font-size: 2.2rem; margin-bottom: 4px;">📘</div>
+      <h3 style="font-size: 1.05rem; font-weight: 800;">Zatím zde nemáte žádné kapitoly</h3>
+      <p class="chapter-sub-meta">Klikněte výše na <strong>➕ Nová kapitola</strong> (nebo si načtěte zálohu z Google Tabulky v ⚙️).</p>
+    `;
+    container.appendChild(emptyCard);
+    return;
+  }
 
   sortedChapters.forEach(chap => {
     const mastery = calculateChapterMastery(chap.words);
@@ -907,8 +872,18 @@ function parseTextToWordPairs(text) {
 }
 
 function importWordsIntoChapter(chapterId, wordPairs) {
-  const chap = state.data.chapters.find(c => c.id === chapterId);
-  if (!chap) return 0;
+  let chap = state.data.chapters.find(c => c.id === chapterId);
+  if (!chap) {
+    const now = Date.now();
+    chap = {
+      id: "chap_" + now,
+      createdAt: now,
+      title: "Lekce 1",
+      icon: "📘",
+      words: []
+    };
+    state.data.chapters.push(chap);
+  }
 
   wordPairs.forEach(p => {
     chap.words.push({
