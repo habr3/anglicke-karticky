@@ -65,6 +65,19 @@ class AppState {
             }
           });
         }
+        if (!parsed.dailyHistory || typeof parsed.dailyHistory !== "object") {
+          parsed.dailyHistory = {};
+          changed = true;
+        }
+        if (parsed.todayDate && parsed.todayCount > 0 && !parsed.dailyHistory[parsed.todayDate]) {
+          parsed.dailyHistory[parsed.todayDate] = {
+            total: parsed.todayCount,
+            good: parsed.todayCount,
+            medium: 0,
+            bad: 0
+          };
+          changed = true;
+        }
         if (changed) {
           this.saveData(parsed);
         }
@@ -77,6 +90,7 @@ class AppState {
       chapters: [...DEFAULT_CHAPTERS],
       todayDate: this.getTodayDateString(),
       todayCount: 0,
+      dailyHistory: {},
       googleSheetsUrl: "",
       googleSheetsPin: "",
       geminiApiKey: ""
@@ -93,8 +107,15 @@ class AppState {
     }
   }
 
+  formatDateString(d = new Date()) {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
   getTodayDateString() {
-    return new Date().toISOString().slice(0, 10);
+    return this.formatDateString(new Date());
   }
 
   checkDayStreak(data) {
@@ -105,9 +126,23 @@ class AppState {
     }
   }
 
-  incrementTodayCount() {
+  incrementTodayCount(ratingValue = 0) {
     this.checkDayStreak(this.data);
+    const today = this.getTodayDateString();
     this.data.todayCount += 1;
+
+    if (!this.data.dailyHistory || typeof this.data.dailyHistory !== "object") {
+      this.data.dailyHistory = {};
+    }
+    if (!this.data.dailyHistory[today]) {
+      this.data.dailyHistory[today] = { total: 0, good: 0, medium: 0, bad: 0 };
+    }
+    const entry = this.data.dailyHistory[today];
+    entry.total = Math.max((entry.total || 0) + 1, this.data.todayCount);
+    if (ratingValue === 3) entry.good = (entry.good || 0) + 1;
+    else if (ratingValue === 2) entry.medium = (entry.medium || 0) + 1;
+    else if (ratingValue === 1) entry.bad = (entry.bad || 0) + 1;
+
     this.saveData();
     updateHeaderStats();
   }
@@ -245,7 +280,71 @@ function showView(viewId) {
 }
 
 function updateHeaderStats() {
+  state.checkDayStreak(state.data);
   document.getElementById('stat-today-count').textContent = state.data.todayCount;
+}
+
+function renderStatsModal() {
+  state.checkDayStreak(state.data);
+  const history = state.data.dailyHistory || {};
+  const dayNames = ["Ne", "Po", "Út", "St", "Čt", "Pá", "So"];
+  const days = [];
+  const now = new Date();
+
+  let weekTotal = 0;
+  let activeDays = 0;
+  let weekGood = 0;
+  let weekMedium = 0;
+  let weekBad = 0;
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const key = state.formatDateString(d);
+    const entry = history[key] || { total: 0, good: 0, medium: 0, bad: 0 };
+    const count = i === 0 ? Math.max(entry.total || 0, state.data.todayCount || 0) : (entry.total || 0);
+
+    weekTotal += count;
+    if (count > 0) activeDays += 1;
+    weekGood += entry.good || 0;
+    weekMedium += entry.medium || 0;
+    weekBad += entry.bad || 0;
+
+    days.push({
+      key,
+      isToday: i === 0,
+      dayLabel: i === 0 ? "Dnes" : dayNames[d.getDay()],
+      dateLabel: `${d.getDate()}.${d.getMonth() + 1}.`,
+      count
+    });
+  }
+
+  const maxCount = Math.max(10, ...days.map(d => d.count));
+
+  document.getElementById('stats-today-total').textContent = state.data.todayCount || 0;
+  document.getElementById('stats-week-total').textContent = weekTotal;
+  document.getElementById('stats-active-days').textContent = `${activeDays} / 7`;
+  document.getElementById('stats-week-good').textContent = weekGood;
+  document.getElementById('stats-week-medium').textContent = weekMedium;
+  document.getElementById('stats-week-bad').textContent = weekBad;
+
+  const chartEl = document.getElementById('stats-weekly-chart');
+  if (chartEl) {
+    chartEl.innerHTML = "";
+    days.forEach(day => {
+      const heightPercent = day.count > 0 ? Math.max(10, Math.round((day.count / maxCount) * 100)) : 0;
+      const col = document.createElement('div');
+      col.className = `chart-day-col${day.isToday ? ' is-today' : ''}`;
+      col.innerHTML = `
+        <span class="chart-day-count">${day.count}</span>
+        <div class="chart-bar-track">
+          <div class="chart-bar-fill${day.count === 0 ? ' is-zero' : ''}" style="height: ${heightPercent}%;"></div>
+        </div>
+        <span class="chart-day-label">${day.dayLabel}</span>
+        <span class="chart-day-date">${day.dateLabel}</span>
+      `;
+      chartEl.appendChild(col);
+    });
+  }
 }
 
 // ==========================================================================
@@ -545,7 +644,7 @@ function handleRating(ratingValue) {
   if (!cardItem) return;
 
   const word = cardItem.word;
-  state.incrementTodayCount();
+  state.incrementTodayCount(ratingValue);
 
   if (ratingValue === 1) {
     // 🔴 VŮBEC NEVÍM
@@ -1823,6 +1922,12 @@ document.addEventListener('DOMContentLoaded', () => {
   // Header tlačítka
   document.getElementById('btn-home').addEventListener('click', () => showView('view-dashboard'));
   document.getElementById('btn-practice-all').addEventListener('click', () => openSetupView(null));
+
+  // Statistika procvičování pod ikonou terče 🎯
+  document.getElementById('btn-open-stats').addEventListener('click', () => {
+    renderStatsModal();
+    document.getElementById('modal-stats').classList.remove('hidden');
+  });
 
   // Nastavení & Zálohování modal
   document.getElementById('btn-open-settings').addEventListener('click', () => {

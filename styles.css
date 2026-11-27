@@ -120,14 +120,26 @@ body {
 .streak-badge {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   background-color: var(--warning-light);
   color: #B45309;
-  font-weight: 700;
+  font-family: inherit;
+  font-weight: 800;
   font-size: 0.95rem;
   padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid #FDE68A;
+  cursor: pointer;
+  transition: transform 0.1s, background-color 0.15s, box-shadow 0.15s;
+}
+
+.streak-badge:hover {
+  background-color: #FDE68A;
+  box-shadow: var(--shadow-sm);
+}
+
+.streak-badge:active {
+  transform: scale(0.95);
 }
 
 .fire-icon, .target-icon {
@@ -1515,6 +1527,155 @@ input:focus, select:focus, textarea:focus {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+/* ==========================================================================
+   WEEKLY STATS MODAL (TÝDENNÍ STATISTIKA POD IKONOU TERČE 🎯)
+   ========================================================================== */
+.stats-overview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+}
+
+.stats-kpi-box {
+  border-radius: var(--radius-md);
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  border: 1px solid var(--border);
+}
+
+.stats-kpi-box .kpi-num {
+  font-size: 1.45rem;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.stats-kpi-box .kpi-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+.kpi-primary {
+  background: var(--primary-light);
+  color: var(--primary);
+  border-color: #C7D2FE;
+}
+
+.kpi-emerald {
+  background: #ECFDF5;
+  color: #047857;
+  border-color: #A7F3D0;
+}
+
+.kpi-amber {
+  background: var(--warning-light);
+  color: #B45309;
+  border-color: #FDE68A;
+}
+
+.stats-chart-box, .stats-breakdown-box {
+  background: #F8FAFC;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 14px;
+}
+
+.stats-box-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text-main);
+  margin-bottom: 12px;
+}
+
+.weekly-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  align-items: end;
+  height: 150px;
+  padding-top: 10px;
+}
+
+.chart-day-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.chart-day-count {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.chart-day-col.is-today .chart-day-count {
+  color: var(--primary);
+}
+
+.chart-bar-track {
+  width: 100%;
+  max-width: 28px;
+  flex: 1;
+  background: #E2E8F0;
+  border-radius: 999px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+}
+
+.chart-bar-fill {
+  width: 100%;
+  background: #10B981;
+  border-radius: 999px;
+  transition: height 0.35s ease;
+  min-height: 4px;
+}
+
+.chart-day-col.is-today .chart-bar-fill {
+  background: var(--primary);
+}
+
+.chart-bar-fill.is-zero {
+  background: transparent;
+  min-height: 0;
+}
+
+.chart-day-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1.1;
+}
+
+.chart-day-col.is-today .chart-day-label {
+  color: var(--primary);
+}
+
+.chart-day-date {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.stats-mini-grid {
+  margin-bottom: 0;
+}
+.stats-mini-grid .summary-stat-box {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  padding: 10px 6px;
+}
+.stats-mini-grid .summary-stat-box .stat-num {
+  font-size: 1.4rem;
 }
 
 /* ==========================================================================

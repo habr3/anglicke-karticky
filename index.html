@@ -22,10 +22,10 @@
         </button>
       </div>
       <div class="header-right">
-        <div class="streak-badge" title="Dnes procvičeno slovíček">
+        <button id="btn-open-stats" class="streak-badge" type="button" title="Zobrazit týdenní statistiku procvičování">
           <span class="target-icon">🎯</span>
           <span id="stat-today-count">0</span>
-        </div>
+        </button>
         <button id="btn-open-settings" class="icon-btn text-icon-btn" title="Zálohování & Nastavení">
           ⚙️
         </button>
@@ -540,6 +540,58 @@
         </div>
         <div class="modal-footer">
           <button class="btn btn-primary" data-close-modal="modal-settings">Hotovo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: TÝDENNÍ STATISTIKA PROCVIČOVÁNÍ (POD IKONOU TERČE 🎯) -->
+    <div id="modal-stats" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>🎯 Statistika procvičování</h3>
+          <button class="modal-close" data-close-modal="modal-stats">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="stats-overview-grid">
+            <div class="stats-kpi-box kpi-primary">
+              <span class="kpi-num" id="stats-today-total">0</span>
+              <span class="kpi-label">Dnes</span>
+            </div>
+            <div class="stats-kpi-box kpi-emerald">
+              <span class="kpi-num" id="stats-week-total">0</span>
+              <span class="kpi-label">Za 7 dní</span>
+            </div>
+            <div class="stats-kpi-box kpi-amber">
+              <span class="kpi-num" id="stats-active-days">0 / 7</span>
+              <span class="kpi-label">Aktivní dny</span>
+            </div>
+          </div>
+
+          <div class="stats-chart-box mt-3">
+            <div class="stats-box-title">Procvičená slovíčka za posledních 7 dní</div>
+            <div id="stats-weekly-chart" class="weekly-chart-grid"></div>
+          </div>
+
+          <div class="stats-breakdown-box mt-3">
+            <div class="stats-box-title">Hodnocení za posledních 7 dní</div>
+            <div class="summary-stats-grid stats-mini-grid">
+              <div class="summary-stat-box stat-good">
+                <span class="stat-num" id="stats-week-good">0</span>
+                <span class="stat-label">🟢 Vím hned</span>
+              </div>
+              <div class="summary-stat-box stat-medium">
+                <span class="stat-num" id="stats-week-medium">0</span>
+                <span class="stat-label">🟡 Vzpomínal/a</span>
+              </div>
+              <div class="summary-stat-box stat-bad">
+                <span class="stat-num" id="stats-week-bad">0</span>
+                <span class="stat-label">🔴 Nevěděl/a</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" data-close-modal="modal-stats">Zavřít</button>
         </div>
       </div>
     </div>
