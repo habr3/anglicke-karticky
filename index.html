@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Anglické kartičky</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4F46E5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-container">
+    <!-- TOP HEADER -->
+    <header class="main-header">
+      <div class="header-left">
+        <button id="btn-home" class="icon-btn" title="Domů" aria-label="Domů">
+          <span class="logo-emoji">🇬🇧</span>
+          <span class="logo-text">Anglické kartičky</span>
+        </button>
+      </div>
+      <div class="header-right">
+        <div class="streak-badge" title="Dnes procvičeno slovíček">
+          <span class="target-icon">🎯</span>
+          <span id="stat-today-count">0</span>
+        </div>
+        <button id="btn-open-settings" class="icon-btn text-icon-btn" title="Zálohování & Nastavení">
+          ⚙️
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN VIEWS -->
+    <main class="content-area">
+
+      <!-- VIEW 1: DASHBOARD (SEZNAM KAPITOL) -->
+      <section id="view-dashboard" class="view active">
+        <!-- HERO STATS CARD -->
+        <div class="dashboard-hero">
+          <div class="hero-info">
+            <span class="hero-label">Tvoje celkové zvládnutí:</span>
+            <div class="hero-mastery-wrap">
+              <span id="hero-mastery-percent" class="hero-mastery-num">0 %</span>
+              <span id="hero-words-count" class="hero-words-sub">0 slovíček celkem</span>
+            </div>
+            <div class="progress-bar-bg hero-progress-bg">
+              <div id="hero-progress-fill" class="progress-bar-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+          <button id="btn-practice-all" class="btn btn-hero">
+            <span class="btn-icon">🚀</span>
+            <span class="btn-text">
+              <strong>Zkoušet vše</strong>
+              <small>Chytrý mix ze všech kapitol</small>
+            </span>
+          </button>
+        </div>
+
+        <!-- QUICK ACTIONS BAR -->
+        <div class="quick-actions-bar">
+          <button id="btn-add-chapter-modal" class="btn btn-secondary btn-sm">
+            <span>➕</span> Nová kapitola
+          </button>
+          <button id="btn-open-photo-modal" class="btn btn-secondary btn-sm">
+            <span>📷</span> Vyfotit sešit
+          </button>
+          <button id="btn-open-text-import-modal" class="btn btn-secondary btn-sm">
+            <span>📋</span> Vložit text
+          </button>
+        </div>
+
+        <!-- CHAPTERS LIST -->
+        <div class="section-title-wrap">
+          <h2 class="section-title">Moje kapitoly</h2>
+          <span id="chapter-count-badge" class="badge">0</span>
+        </div>
+
+        <div id="chapters-list" class="chapters-grid">
+          <!-- Dynamically generated chapters -->
+        </div>
+      </section>
+
+      <!-- VIEW 2: PRACTICE SETUP (NASTAVENÍ PŘED ZKOUŠENÍM) -->
+      <section id="view-setup" class="view">
+        <div class="setup-card">
+          <button id="btn-setup-back" class="btn-back">← Zpět na přehled</button>
+          <h2 id="setup-title">Příprava na zkoušení</h2>
+          <p id="setup-subtitle" class="text-muted">Vyberte si režim a způsob procvičování</p>
+
+          <div class="setup-group">
+            <label class="setup-label">Směr překladu:</label>
+            <div class="mode-selector">
+              <button class="mode-btn active" data-mode="cz-en">
+                <span class="mode-flags">🇨🇿 ➔ 🇬🇧</span>
+                <span class="mode-title">Česky ➔ Anglicky</span>
+                <small class="mode-desc">Vidíš češtinu, vzpomeneš si na angličtinu</small>
+              </button>
+              <button class="mode-btn" data-mode="en-cz">
+                <span class="mode-flags">🇬🇧 ➔ 🇨🇿</span>
+                <span class="mode-title">Anglicky ➔ Česky</span>
+                <small class="mode-desc">Vidíš angličtinu, vzpomeneš si na češtinu</small>
+              </button>
+              <button class="mode-btn" data-mode="random">
+                <span class="mode-flags">🔀 Mix</span>
+                <span class="mode-title">Náhodné střídání</span>
+                <small class="mode-desc">Nejlepší na opravdové procvičení</small>
+              </button>
+            </div>
+          </div>
+
+          <div class="setup-group">
+            <label class="setup-label">Počet kartiček v této lekci:</label>
+            <div class="chips-group" id="setup-count-chips">
+              <button class="chip active" data-count="10">10 slovíček</button>
+              <button class="chip" data-count="20">20 slovíček</button>
+              <button class="chip" data-count="all">Všechna čekající</button>
+            </div>
+          </div>
+
+          <div class="setup-group toggle-group">
+            <label class="toggle-wrap" for="toggle-auto-tts">
+              <input type="checkbox" id="toggle-auto-tts">
+              <span class="toggle-slider"></span>
+              <span class="toggle-text">
+                <strong>Automaticky vyslovit anglické slovo</strong>
+                <small class="text-muted">Po otočení kartičky telefon slovo sám přečte (ve výchozím stavu vypnuto)</small>
+              </span>
+            </label>
+          </div>
+
+          <div class="setup-actions">
+            <button id="btn-start-practice" class="btn btn-primary btn-lg btn-block">
+              Začít zkoušení 🚀
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PRACTICE FLASHCARD (KARTIČKA A ZKOUŠENÍ) -->
+      <section id="view-practice" class="view">
+        <div class="practice-header">
+          <button id="btn-exit-practice" class="btn-text-danger" title="Ukončit lekci">✕ Ukončit</button>
+          <div class="practice-progress-container">
+            <div class="practice-steps">
+              <span id="practice-card-index">1</span> / <span id="practice-card-total">10</span>
+            </div>
+            <div class="progress-bar-bg">
+              <div id="practice-progress-fill" class="progress-bar-fill" style="width: 10%;"></div>
+            </div>
+          </div>
+          <div class="practice-badge" id="practice-chapter-badge">Kapitola</div>
+        </div>
+
+        <!-- 3D FLIP CARD CONTAINER -->
+        <div class="card-scene">
+          <div id="flashcard" class="flashcard">
+            <!-- FRONT SIDE -->
+            <div class="card-face card-front">
+              <div class="card-top-bar">
+                <div class="card-lang-badge" id="card-front-lang">🇨🇿 Česky</div>
+                <button id="btn-front-audio" class="audio-btn hidden" title="Přehrát výslovnost" type="button">
+                  <span class="speaker-icon">🔊</span>
+                  <span class="audio-btn-label">Přehrát</span>
+                </button>
+              </div>
+              <div class="card-content-wrap">
+                <div id="card-front-text" class="card-text">slovo</div>
+              </div>
+              <div class="card-tap-prompt">
+                <span class="tap-icon">👆</span> Klepni pro otočení kartičky
+              </div>
+            </div>
+
+            <!-- BACK SIDE -->
+            <div class="card-face card-back">
+              <div class="card-top-bar">
+                <div class="card-lang-badge" id="card-back-lang">🇬🇧 Anglicky</div>
+                <button id="btn-back-audio" class="audio-btn hidden" title="Přehrát výslovnost" type="button">
+                  <span class="speaker-icon">🔊</span>
+                  <span class="audio-btn-label">Přehrát</span>
+                </button>
+              </div>
+              <div class="card-content-wrap">
+                <div id="card-back-text" class="card-text">word</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RATING BUTTONS CONTROLS -->
+        <div class="practice-controls">
+          <div id="flip-action-panel" class="flip-action-panel">
+            <button id="btn-flip-card" class="btn btn-secondary btn-block btn-lg">
+              <span>🔄</span> Otočit kartičku (nebo klepni na kartu)
+            </button>
+          </div>
+
+          <div id="rating-action-panel" class="rating-action-panel hidden">
+            <div class="rating-prompt">Jak ti to šlo?</div>
+            <div class="rating-buttons-grid">
+              <button class="rating-btn rating-bad" data-rating="1">
+                <span class="rating-emoji">🔴</span>
+                <span class="rating-title">Vůbec nevím</span>
+                <small>Zopakovat hned</small>
+              </button>
+
+              <button class="rating-btn rating-medium" data-rating="2">
+                <span class="rating-emoji">🟡</span>
+                <span class="rating-title">Vzpomínal/a</span>
+                <small>Zopakovat brzy</small>
+              </button>
+
+              <button class="rating-btn rating-good" data-rating="3">
+                <span class="rating-emoji">🟢</span>
+                <span class="rating-title">Vím hned!</span>
+                <small>Umím skvěle</small>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: SUMMARY SCREEN (VÝSLEDEK LEKCE) -->
+      <section id="view-summary" class="view">
+        <canvas id="confetti-canvas" class="confetti-canvas"></canvas>
+        <div class="summary-card">
+          <div class="summary-icon-big">🎉</div>
+          <h2 class="summary-title">Skvělá práce!</h2>
+          <p class="summary-subtitle" id="summary-message">Dokončil/a jsi dnešní sérii slovíček.</p>
+
+          <div class="summary-stats-grid">
+            <div class="summary-stat-box stat-good">
+              <span class="stat-num" id="summary-good-count">0</span>
+              <span class="stat-label">🟢 Věděl/a hned</span>
+            </div>
+            <div class="summary-stat-box stat-medium">
+              <span class="stat-num" id="summary-medium-count">0</span>
+              <span class="stat-label">🟡 Vzpomínal/a</span>
+            </div>
+            <div class="summary-stat-box stat-bad">
+              <span class="stat-num" id="summary-bad-count">0</span>
+              <span class="stat-label">🔴 K docvičení</span>
+            </div>
+          </div>
+
+          <div class="summary-chapter-mastery">
+            <span class="mastery-info-label">Aktuální zvládnutí této kapitoly:</span>
+            <div class="mastery-score-row">
+              <div class="progress-bar-bg">
+                <div id="summary-progress-fill" class="progress-bar-fill" style="width: 50%;"></div>
+              </div>
+              <span id="summary-mastery-percent" class="mastery-percent-text">50 %</span>
+            </div>
+          </div>
+
+          <div class="summary-actions">
+            <button id="btn-summary-repeat" class="btn btn-secondary btn-block">
+              🔄 Zopakovat tuto lekci
+            </button>
+            <button id="btn-summary-finish" class="btn btn-primary btn-block btn-lg">
+              ✨ Zpět na kapitoly
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: CHAPTER EDIT & WORD LIST (SPRÁVA SLOVÍČEK) -->
+      <section id="view-chapter-edit" class="view">
+        <div class="view-header-bar">
+          <button id="btn-chapter-edit-back" class="btn-back">← Zpět</button>
+          <div class="chapter-edit-title-wrap">
+            <input type="text" id="edit-chapter-name-input" class="input-title-edit" value="" placeholder="Název kapitoly">
+          </div>
+          <button id="btn-delete-chapter" class="btn-icon-danger" title="Smazat kapitolu">🗑️</button>
+        </div>
+
+        <!-- ADD SINGLE WORD FORM -->
+        <div class="add-word-box">
+          <h3 class="box-title">➕ Přidat nové slovíčko</h3>
+          <div class="add-word-form">
+            <div class="input-group">
+              <label for="new-word-cz">Česky:</label>
+              <input type="text" id="new-word-cz" placeholder="např. pes nebo dcera" autocomplete="off">
+            </div>
+            <div class="input-group">
+              <label for="new-word-en">Anglicky:</label>
+              <input type="text" id="new-word-en" placeholder="např. dog nebo daughter" autocomplete="off">
+            </div>
+            <button id="btn-add-word-submit" class="btn btn-primary">Přidat slovíčko</button>
+          </div>
+        </div>
+
+        <!-- WORDS LIST TABLE -->
+        <div class="words-table-container">
+          <div class="section-title-wrap">
+            <h3 class="section-title">Slovíčka v kapitole (<span id="edit-words-count">0</span>)</h3>
+          </div>
+          <div id="words-list-items" class="words-list">
+            <!-- Dynamically generated word rows -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- MODAL: VYFOTIT SEŠIT / AI IMPORT -->
+    <div id="modal-photo" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>📷 Vyfotit sešit a nahrát slovíčka</h3>
+          <button class="modal-close" data-close-modal="modal-photo">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">
+            Vyfoťte stránku sešitu nebo nahrajte fotku. AI slovíčka přepíše do přehledného seznamu, ve kterém je před uložením snadno zkontrolujete a upravíte.
+          </p>
+
+          <div class="photo-upload-zone" id="photo-drop-zone">
+            <input type="file" id="photo-file-input" accept="image/*" capture="environment" class="file-input-hidden">
+            <div id="photo-preview-wrap" class="hidden">
+              <img id="photo-preview-img" src="" alt="Náhled fotky">
+              <button id="btn-change-photo" class="btn btn-secondary btn-sm">Změnit fotku</button>
+            </div>
+            <div id="photo-prompt-wrap">
+              <span class="upload-icon">📸</span>
+              <p><strong>Klikněte pro vyfocení sešitu</strong></p>
+              <small class="text-muted">nebo vyberte fotku z galerie mobilu</small>
+            </div>
+          </div>
+
+          <!-- TARGET CHAPTER -->
+          <div class="input-group mt-3">
+            <label for="photo-target-chapter">Uložit do kapitoly:</label>
+            <select id="photo-target-chapter" class="select-full"></select>
+          </div>
+
+          <!-- GEMINI API OCR -->
+          <div class="ai-ocr-section mt-3">
+            <div class="input-group">
+              <label for="gemini-api-key">Gemini API Klíč <small class="text-muted">(uloží se pouze v tomto zařízení)</small>:</label>
+              <input type="password" id="gemini-api-key" placeholder="Vložte svůj Gemini API klíč" autocomplete="off">
+            </div>
+
+            <button id="btn-run-ai-scan" class="btn btn-hero btn-block mt-2">
+              ✨ Spustit AI rozpoznání sešitu
+            </button>
+            <div id="ai-scan-status" class="scan-status-msg hidden"></div>
+          </div>
+
+          <!-- PREVIEW / EDIT EXTRACTED LIST -->
+          <div id="photo-review-section" class="extracted-list-section mt-3 hidden">
+            <div class="extracted-list-header">
+              <span>Rozpoznaná slovíčka (<span id="photo-review-count">0</span>)</span>
+              <button type="button" id="btn-add-review-row" class="btn btn-secondary btn-sm">
+                ➕ Přidat řádek
+              </button>
+            </div>
+            <small class="text-muted">Kliknutím na libovolné slovo můžete upravit jeho anglický i český název.</small>
+            <div class="review-cols-header">
+              <span>🇬🇧 Anglicky</span>
+              <span>🇨🇿 Česky</span>
+              <span aria-hidden="true"></span>
+            </div>
+            <div id="photo-review-list" class="photo-review-list"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="modal-photo">Zrušit</button>
+          <button id="btn-confirm-photo-import" class="btn btn-primary">Uložit slovíčka do kapitoly</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: RYCHLÝ IMPORT TEXTU -->
+    <div id="modal-text-import" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>📋 Rychlý import slovíček z textu</h3>
+          <button class="modal-close" data-close-modal="modal-text-import">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">
+            Vložte seznam slovíček ze zprávy nebo dokumentu. Každé slovo na nový řádek ve tvaru: <code>česky - anglicky</code> (nebo oddělené dvojtečkou či tabulátorem).
+          </p>
+
+          <div class="input-group">
+            <label for="text-import-target-chapter">Kapitola:</label>
+            <select id="text-import-target-chapter" class="select-full"></select>
+          </div>
+
+          <div class="input-group mt-2">
+            <label for="text-import-textarea">Seznam slovíček:</label>
+            <textarea id="text-import-textarea" rows="7" placeholder="pes - dog&#10;kočka - cat&#10;červená - red&#10;kniha - book"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="modal-text-import">Zrušit</button>
+          <button id="btn-confirm-text-import" class="btn btn-primary">Importovat slovíčka</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: NOVÁ KAPITOLA -->
+    <div id="modal-new-chapter" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>➕ Vytvořit novou kapitolu</h3>
+          <button class="modal-close" data-close-modal="modal-new-chapter">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="input-group">
+            <label for="new-chapter-name-input">Název kapitoly:</label>
+            <input type="text" id="new-chapter-name-input" placeholder="např. Unit 4: Město a doprava">
+          </div>
+          <div class="input-group mt-3">
+            <label for="custom-emoji-input">Ikona kapitoly (vyberte ze seznamu nebo vložte vlastní):</label>
+            <div class="emoji-picker-grid" id="emoji-picker">
+              <button type="button" class="emoji-opt active" data-emoji="📘">📘</button>
+              <button type="button" class="emoji-opt" data-emoji="📗">📗</button>
+              <button type="button" class="emoji-opt" data-emoji="📙">📙</button>
+              <button type="button" class="emoji-opt" data-emoji="🎒">🎒</button>
+              <button type="button" class="emoji-opt" data-emoji="✏️">✏️</button>
+              <button type="button" class="emoji-opt" data-emoji="🎓">🎓</button>
+              <button type="button" class="emoji-opt" data-emoji="🐾">🐾</button>
+              <button type="button" class="emoji-opt" data-emoji="🐶">🐶</button>
+              <button type="button" class="emoji-opt" data-emoji="🐱">🐱</button>
+              <button type="button" class="emoji-opt" data-emoji="🦁">🦁</button>
+              <button type="button" class="emoji-opt" data-emoji="🦋">🦋</button>
+              <button type="button" class="emoji-opt" data-emoji="🌳">🌳</button>
+              <button type="button" class="emoji-opt" data-emoji="🍎">🍎</button>
+              <button type="button" class="emoji-opt" data-emoji="🍕">🍕</button>
+              <button type="button" class="emoji-opt" data-emoji="🍦">🍦</button>
+              <button type="button" class="emoji-opt" data-emoji="🍓">🍓</button>
+              <button type="button" class="emoji-opt" data-emoji="🏠">🏠</button>
+              <button type="button" class="emoji-opt" data-emoji="👨‍👩‍👧‍👦">👨‍👩‍👧‍👦</button>
+              <button type="button" class="emoji-opt" data-emoji="👕">👕</button>
+              <button type="button" class="emoji-opt" data-emoji="👟">👟</button>
+              <button type="button" class="emoji-opt" data-emoji="🚗">🚗</button>
+              <button type="button" class="emoji-opt" data-emoji="✈️">✈️</button>
+              <button type="button" class="emoji-opt" data-emoji="🏰">🏰</button>
+              <button type="button" class="emoji-opt" data-emoji="🌍">🌍</button>
+              <button type="button" class="emoji-opt" data-emoji="⚽">⚽</button>
+              <button type="button" class="emoji-opt" data-emoji="🎮">🎮</button>
+              <button type="button" class="emoji-opt" data-emoji="🎵">🎵</button>
+              <button type="button" class="emoji-opt" data-emoji="🎨">🎨</button>
+              <button type="button" class="emoji-opt" data-emoji="☀️">☀️</button>
+              <button type="button" class="emoji-opt" data-emoji="❄️">❄️</button>
+              <button type="button" class="emoji-opt" data-emoji="⏰">⏰</button>
+              <button type="button" class="emoji-opt" data-emoji="⭐">⭐</button>
+            </div>
+            <div class="custom-emoji-row mt-2">
+              <span class="custom-emoji-label">Nebo vlastní emotikon z klávesnice:</span>
+              <input type="text" id="custom-emoji-input" class="custom-emoji-input" placeholder="😊" maxlength="8" autocomplete="off">
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-close-modal="modal-new-chapter">Zrušit</button>
+          <button id="btn-confirm-new-chapter" class="btn btn-primary">Vytvořit kapitolu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL: NASTAVENÍ A ZÁLOHOVÁNÍ (GOOGLE SHEETS) -->
+    <div id="modal-settings" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>⚙️ Zálohování & Synchronizace</h3>
+          <button class="modal-close" data-close-modal="modal-settings">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="settings-section">
+            <h4>📦 Zálohování do souboru (Pro nový telefon)</h4>
+            <p class="modal-desc">
+              Pokud dítě přechází na nový telefon, stáhněte si zálohu do souboru a na novém telefonu ji jednoduše nahrajte.
+            </p>
+            <div class="actions-row">
+              <button id="btn-export-backup" class="btn btn-secondary">
+                📥 Stáhnout zálohu (JSON)
+              </button>
+              <button id="btn-import-backup-trigger" class="btn btn-secondary">
+                📤 Obnovit ze souboru
+              </button>
+              <input type="file" id="backup-file-input" accept=".json" class="file-input-hidden">
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <div class="settings-section">
+            <h4>📊 Propojení s Google Tabulkou (Google Sheets)</h4>
+            <p class="modal-desc">
+              Bezpečná záloha na váš Google Disk. Skript má díky omezení <code>@OnlyCurrentDoc</code> přístup výhradně k této jediné tabulce a je chráněn vaším heslem (PINem).
+            </p>
+            <div class="input-group">
+              <label for="google-sheets-pin">1. Bezpečnostní heslo / PIN (zvolte si vlastní):</label>
+              <input type="password" id="google-sheets-pin" placeholder="např. TajneHeslo123" autocomplete="off">
+            </div>
+            <div class="input-group mt-2">
+              <label for="google-sheets-url">2. Google Apps Script Web App URL:</label>
+              <input type="url" id="google-sheets-url" placeholder="https://script.google.com/macros/s/.../exec">
+            </div>
+            <div class="actions-row mt-3">
+              <button id="btn-sync-sheets" class="btn btn-primary btn-sm">
+                ☁️⬆️ Zálohovat do tabulky
+              </button>
+              <button id="btn-restore-sheets" class="btn btn-secondary btn-sm">
+                ☁️⬇️ Načíst z tabulky
+              </button>
+            </div>
+            <div id="sheets-sync-status" class="scan-status-msg hidden"></div>
+            <div class="mt-2">
+              <button id="btn-show-sheets-guide" class="btn-link">
+                ℹ️ Jak nastavit Google Tabulku (návod a kód skriptu)
+              </button>
+            </div>
+            <div id="sheets-guide-box" class="guide-box hidden mt-2">
+              <h5>Jednoduchý a bezpečný návod na propojení:</h5>
+              <ol>
+                <li>Nejprve si v políčku <strong>1. Bezpečnostní heslo / PIN</strong> výše vyplňte své vlastní heslo.</li>
+                <li>Klikněte na tlačítko <strong>📋 Zkopírovat kód skriptu</strong> níže (vaše heslo i bezpečnostní zámek <code>@OnlyCurrentDoc</code> se do kódu automaticky vloží).</li>
+                <li>Otevřete si na Google Disku novou <strong>Google Tabulku</strong> a v menu klikněte na <strong>Rozšíření ➔ Apps Script</strong>.</li>
+                <li>Vymažte původní prázdný kód, vložte zkopírovaný skript a klikněte na <strong>Nasadit ➔ Nové nasazení ➔ Webová aplikace</strong>.</li>
+                <li>Spouštět jako: <em>Já</em>, Přístup: <em>Kdokoli</em> (skript sám vyžaduje vaše heslo). Zkopírovanou URL adresu vložte do políčka <strong>2. URL</strong> výše.</li>
+              </ol>
+              <button id="btn-copy-sheets-script" class="btn btn-sm btn-secondary">📋 Zkopírovat kód skriptu (včetně vašeho hesla)</button>
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <div class="settings-section">
+            <h4>🔄 Obnovení ukázkových dat</h4>
+            <button id="btn-reset-demo" class="btn btn-sm btn-text-danger">
+              Obnovit výchozí slovíčka (přemaže změny)
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" data-close-modal="modal-settings">Hotovo</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MAIN SCRIPT -->
+  <script src="app.js"></script>
+</body>
+</html>
