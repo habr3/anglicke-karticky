@@ -1113,7 +1113,11 @@
       } else {
         // STREET FIGHTER NORMAL MOVE (kopy, údery, salta, komba!)
         const move = pickNonRepeatingMove(FIGHTER_MOVES);
-        SoundSystem.playPunch();
+        if (move.pose === 'kick' && typeof SoundSystem.playKick === 'function') {
+          SoundSystem.playKick();
+        } else {
+          SoundSystem.playPunch();
+        }
 
         resetActorAnims(playerActor);
         void playerActor.offsetWidth;

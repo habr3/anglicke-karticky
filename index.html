@@ -143,7 +143,9 @@
           <div class="setup-group">
             <label class="setup-label">Počet kartiček v této lekci:</label>
             <div class="chips-group" id="setup-count-chips">
+              <button class="chip" data-count="5">5 slovíček</button>
               <button class="chip active" data-count="10">10 slovíček</button>
+              <button class="chip" data-count="15">15 slovíček</button>
               <button class="chip" data-count="20">20 slovíček</button>
               <button class="chip" data-count="all">Všechna čekající</button>
             </div>
@@ -294,7 +296,7 @@
               <div id="summary-energy-fill" class="arena-battery-fill" style="width: 0%;"></div>
             </div>
             <div class="summary-energy-meta">
-              <span id="summary-energy-note" class="text-muted">Nasbírej 20 ⚡ a vyraz do souboje!</span>
+              <span id="summary-energy-note" class="text-muted">Nasbírej 10 ⚡ a vyraz do souboje!</span>
               <strong id="summary-energy-total">0 / 100 ⚡</strong>
             </div>
           </div>
@@ -363,7 +365,7 @@
 
           <h2 class="arena-lobby-heading">🎮 Herní aréna</h2>
           <p class="text-muted arena-lobby-sub">
-            Za každou správnou odpověď zaútočíš! Jeden souboj stojí <strong>20 ⚡</strong> energie z baterky.
+            Za každou správnou odpověď zaútočíš! Jeden souboj stojí <strong>10 ⚡</strong> energie z baterky.
           </p>
 
           <div class="arena-battery-track lobby-battery">
@@ -422,7 +424,7 @@
 
           <div class="setup-actions">
             <button id="btn-start-arena-battle" class="btn btn-arena btn-lg btn-block" type="button">
-              ⚡ Spustit souboj (-20 ⚡)
+              ⚡ Spustit souboj (-10 ⚡)
             </button>
           </div>
         </div>
@@ -531,7 +533,7 @@
 
               <div class="battle-result-actions">
                 <button id="btn-battle-rematch" class="btn btn-arena btn-block" type="button">
-                  ⚔️ Hrát znovu (-20 ⚡)
+                  ⚔️ Hrát znovu (-10 ⚡)
                 </button>
                 <button id="btn-battle-to-lobby" class="btn btn-secondary btn-block" type="button">
                   🎮 Zpět do Herní arény

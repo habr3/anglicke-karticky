@@ -11,7 +11,7 @@ const DEFAULT_CHAPTERS = [];
 const LEGACY_DEMO_CHAPTER_IDS = new Set(["chap_animals", "chap_food", "chap_school"]);
 const DEFAULT_GEMINI_KEY = "";
 const MAX_ENERGY = 100;
-const MINIGAME_COST = 20;
+const MINIGAME_COST = 10;
 
 class AppState {
   constructor() {
@@ -192,95 +192,192 @@ const state = new AppState();
 
 const SoundSystem = {
   audioCtx: null,
+  noiseBuffer: null,
 
   init() {
     if (!this.audioCtx && (window.AudioContext || window.webkitAudioContext)) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       this.audioCtx = new AudioCtx();
     }
+    if (this.audioCtx && this.audioCtx.state === 'suspended') {
+      this.audioCtx.resume();
+    }
+    if (this.audioCtx && !this.noiseBuffer) {
+      const sampleRate = this.audioCtx.sampleRate;
+      const length = Math.floor(sampleRate * 1.0);
+      const buffer = this.audioCtx.createBuffer(1, length, sampleRate);
+      const data = buffer.getChannelData(0);
+      // Měkčí růžový/filtrovaný šum pro přirozenější údery a kouzelný vítr
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < length; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + white * 0.029;
+        b1 = 0.985 * b1 + white * 0.032;
+        b2 = 0.950 * b2 + white * 0.048;
+        data[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + white * 0.18) * 2.2));
+      }
+      this.noiseBuffer = buffer;
+    }
   },
 
-  // Jednoduché syntetizované zvuky bez nutnosti stahovat MP3
-  playTone(freq, type = 'sine', duration = 0.15, gainVal = 0.1) {
+  // Základní tón s měkkým náběhem a filtrem (bez ostrého "pípání")
+  playTone(freq, type = 'sine', duration = 0.15, gainVal = 0.1, delay = 0, endFreq = null) {
     try {
       this.init();
       if (!this.audioCtx) return;
-      if (this.audioCtx.state === 'suspended') {
-        this.audioCtx.resume();
-      }
+      const now = this.audioCtx.currentTime + delay;
       const osc = this.audioCtx.createOscillator();
+      const filter = this.audioCtx.createBiquadFilter();
       const gain = this.audioCtx.createGain();
+
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, this.audioCtx.currentTime);
-      gain.gain.setValueAtTime(gainVal, this.audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.0001, this.audioCtx.currentTime + duration);
-      osc.connect(gain);
+      osc.frequency.setValueAtTime(freq, now);
+      if (endFreq && endFreq > 0) {
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+      }
+
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(type === 'sawtooth' || type === 'square' ? 1800 : 4200, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(filter);
+      filter.connect(gain);
       gain.connect(this.audioCtx.destination);
-      osc.start();
-      osc.stop(this.audioCtx.currentTime + duration);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
     } catch (e) {}
   },
 
-  playFlip() {
-    this.playTone(400, 'triangle', 0.08, 0.06);
+  // Filtrovaný šumový impuls (úder rukavicí, švihnutí, kouzelný závan)
+  playNoiseBurst(duration = 0.12, filterFreq = 1200, filterType = 'bandpass', q = 1.2, gainVal = 0.16, delay = 0, endFreq = null) {
+    try {
+      this.init();
+      if (!this.audioCtx || !this.noiseBuffer) return;
+      const now = this.audioCtx.currentTime + delay;
+      const src = this.audioCtx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+
+      const filter = this.audioCtx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(filterFreq, now);
+      if (endFreq && endFreq > 0) {
+        filter.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+      }
+      filter.Q.setValueAtTime(q, now);
+
+      const gain = this.audioCtx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      src.start(now);
+      src.stop(now + duration + 0.02);
+    } catch (e) {}
   },
 
+  // Jemný zvuk otočení kartičky (šustnutí papíru)
+  playFlip() {
+    this.playNoiseBurst(0.07, 2200, 'bandpass', 1.4, 0.08, 0, 1100);
+    this.playTone(420, 'triangle', 0.06, 0.04, 0, 520);
+  },
+
+  // Marimba / kalimba příjemné tóny pro kartičky
   playGood() {
-    this.playTone(523.25, 'sine', 0.12, 0.12); // C5
-    setTimeout(() => this.playTone(659.25, 'sine', 0.2, 0.12), 90); // E5
+    this.playTone(523.25, 'triangle', 0.16, 0.12, 0);
+    this.playTone(1046.5, 'sine', 0.12, 0.04, 0);
+    this.playTone(659.25, 'triangle', 0.22, 0.13, 0.085);
+    this.playTone(1318.5, 'sine', 0.16, 0.04, 0.085);
   },
 
   playMedium() {
-    this.playTone(440, 'sine', 0.15, 0.09); // A4
+    this.playTone(440, 'triangle', 0.18, 0.1, 0);
+    this.playTone(880, 'sine', 0.1, 0.03, 0);
   },
 
   playBad() {
-    this.playTone(280, 'sawtooth', 0.18, 0.07);
+    this.playTone(230, 'triangle', 0.2, 0.11, 0, 155);
+    this.playNoiseBurst(0.09, 450, 'lowpass', 0.8, 0.07, 0);
   },
 
+  // Slavnostní fanfára (vrstvený akord + zvonkohra)
   playFanfare() {
-    const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+    const notes = [523.25, 659.25, 783.99, 1046.50];
     notes.forEach((freq, idx) => {
-      setTimeout(() => {
-        this.playTone(freq, 'triangle', 0.25, 0.15);
-      }, idx * 130);
+      const t = idx * 0.115;
+      this.playTone(freq, 'triangle', 0.34, 0.13, t);
+      this.playTone(freq * 2, 'sine', 0.22, 0.045, t + 0.01);
     });
+    this.playTone(261.63, 'sine', 0.55, 0.12, 0.34);
   },
 
+  // Street Fighter: švihnutí + hluboký basový dopad + úder rukavicí
   playPunch() {
-    this.playTone(150, 'sawtooth', 0.11, 0.16);
-    setTimeout(() => this.playTone(95, 'square', 0.12, 0.14), 50);
+    this.playNoiseBurst(0.08, 600, 'bandpass', 1.0, 0.12, 0, 1800); // švih
+    this.playTone(175, 'sine', 0.13, 0.26, 0.035, 42); // basový úder
+    this.playTone(110, 'triangle', 0.09, 0.14, 0.035, 38);
+    this.playNoiseBurst(0.085, 1350, 'bandpass', 1.1, 0.22, 0.035, 520); // plesk/náraz
   },
 
+  // Street Fighter: vysoký kop / salto (silnější švih + tvrdší dopad)
+  playKick() {
+    this.playNoiseBurst(0.12, 420, 'bandpass', 1.4, 0.15, 0, 2100); // vzdušný švih nohou
+    this.playTone(210, 'sine', 0.16, 0.28, 0.055, 36); // silný kop
+    this.playNoiseBurst(0.11, 1600, 'bandpass', 0.9, 0.24, 0.055, 420);
+  },
+
+  // Street Fighter: Hadouken Super (nabití energie + silný výboj + basový výbuch)
   playSuperHit() {
-    this.playTone(220, 'sawtooth', 0.1, 0.18);
-    setTimeout(() => this.playTone(330, 'square', 0.12, 0.18), 70);
-    setTimeout(() => this.playTone(110, 'sawtooth', 0.24, 0.22), 140);
+    this.playNoiseBurst(0.22, 350, 'bandpass', 1.8, 0.16, 0, 2600); // nabití
+    this.playTone(196, 'triangle', 0.22, 0.14, 0, 440);
+    this.playTone(150, 'sine', 0.38, 0.3, 0.16, 30); // sub-bass exploze
+    this.playNoiseBurst(0.28, 1200, 'lowpass', 1.0, 0.26, 0.16, 260);
+    this.playTone(587.33, 'triangle', 0.26, 0.09, 0.18, 293.66);
   },
 
+  // Wizard Fighter: kouzelná harfa + třpytivý závan větru
   playSpell() {
-    const notes = [587.33, 880, 1174.66]; // D5, A5, D6
-    notes.forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 'sine', 0.16, 0.11), i * 55);
+    this.playNoiseBurst(0.18, 3200, 'highpass', 0.7, 0.08, 0, 6200); // magický prach
+    const arp = [587.33, 739.99, 880, 1174.66]; // D dur třpytivý akord
+    arp.forEach((f, i) => {
+      const t = i * 0.042;
+      this.playTone(f, 'sine', 0.26, 0.1, t);
+      this.playTone(f * 2, 'triangle', 0.14, 0.035, t + 0.01);
     });
   },
 
+  // Wizard Fighter: Expecto Patronum (sborový teplý akord + kaskáda hvězd)
   playSuperSpell() {
-    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
-    notes.forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 'triangle', 0.22, 0.14), i * 55);
+    this.playNoiseBurst(0.45, 2400, 'bandpass', 1.2, 0.12, 0, 5800);
+    const gliss = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+    gliss.forEach((f, i) => {
+      const t = i * 0.048;
+      this.playTone(f, 'sine', 0.42, 0.11, t);
+      this.playTone(f * 1.5, 'triangle', 0.25, 0.03, t + 0.015);
     });
+    // Teplý základní akord
+    this.playTone(261.63, 'sine', 0.55, 0.14, 0.05);
+    this.playTone(329.63, 'sine', 0.55, 0.1, 0.05);
+    this.playTone(392.0, 'sine', 0.55, 0.1, 0.05);
   },
 
+  // Zásah od soupeře (hluboký tupý náraz)
   playEnemyHit() {
-    this.playTone(190, 'sawtooth', 0.15, 0.13);
-    setTimeout(() => this.playTone(130, 'sawtooth', 0.22, 0.14), 90);
+    this.playTone(135, 'sine', 0.18, 0.26, 0, 38);
+    this.playNoiseBurst(0.14, 650, 'lowpass', 1.0, 0.2, 0, 220);
+    this.playTone(185, 'triangle', 0.14, 0.11, 0.02, 85);
   },
 
+  // Porážka (jemný sestupný akord)
   playDefeat() {
     const notes = [392.0, 349.23, 311.13, 261.63];
     notes.forEach((f, i) => {
-      setTimeout(() => this.playTone(f, 'sawtooth', 0.24, 0.1), i * 160);
+      this.playTone(f, 'triangle', 0.3, 0.11, i * 0.15, f * 0.96);
     });
   },
 
@@ -383,9 +480,13 @@ function updateHeaderStats() {
   if (dashArenaHint) {
     if (energy >= MINIGAME_COST) {
       const gamesReady = Math.floor(energy / MINIGAME_COST);
-      dashArenaHint.textContent = gamesReady === 1
-        ? "Máš nabito na 1 souboj! Vyber si hru."
-        : `Máš nabito na ${gamesReady} souboje! Vyber si hru.`;
+      if (gamesReady === 1) {
+        dashArenaHint.textContent = "Máš nabito na 1 souboj! Vyber si hru.";
+      } else if (gamesReady <= 4) {
+        dashArenaHint.textContent = `Máš nabito na ${gamesReady} souboje! Vyber si hru.`;
+      } else {
+        dashArenaHint.textContent = `Máš nabito na ${gamesReady} soubojů! Vyber si hru.`;
+      }
     } else {
       const missing = MINIGAME_COST - energy;
       dashArenaHint.textContent = `Procvič lekci a doplň ještě ${missing} ⚡ pro vstup do souboje.`;
@@ -812,10 +913,11 @@ function finishPracticeSession() {
   document.getElementById('summary-progress-fill').style.width = `${mastery}%`;
   document.getElementById('summary-mastery-percent').textContent = `${mastery} %`;
 
-  // Přičtení energie do baterky za dokončenou lekci
+  // Přičtení energie do baterky za dokončenou lekci (vždy po násobcích 5)
   const answeredCount = (p.results.good || 0) + (p.results.medium || 0);
+  const rawScore = (p.results.good || 0) * 3 + (p.results.medium || 0) * 2;
   const rawEarned = answeredCount > 0
-    ? Math.max(5, (p.results.good || 0) * 3 + (p.results.medium || 0) * 2)
+    ? Math.max(5, Math.round(rawScore / 5) * 5)
     : 0;
   const energyRes = state.addEnergy(rawEarned);
 
