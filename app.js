@@ -10,6 +10,8 @@
 const DEFAULT_CHAPTERS = [];
 const LEGACY_DEMO_CHAPTER_IDS = new Set(["chap_animals", "chap_food", "chap_school"]);
 const DEFAULT_GEMINI_KEY = "";
+const MAX_ENERGY = 100;
+const MINIGAME_COST = 20;
 
 class AppState {
   constructor() {
@@ -69,6 +71,20 @@ class AppState {
           parsed.dailyHistory = {};
           changed = true;
         }
+        if (typeof parsed.energy !== "number" || Number.isNaN(parsed.energy)) {
+          parsed.energy = 0;
+          changed = true;
+        } else {
+          const clamped = Math.max(0, Math.min(MAX_ENERGY, Math.round(parsed.energy)));
+          if (clamped !== parsed.energy) {
+            parsed.energy = clamped;
+            changed = true;
+          }
+        }
+        if (!parsed.gameStats || typeof parsed.gameStats !== "object") {
+          parsed.gameStats = { fighterWins: 0, wizardWins: 0, totalGamesPlayed: 0, bestCombo: 0 };
+          changed = true;
+        }
         if (parsed.todayDate && parsed.todayCount > 0 && !parsed.dailyHistory[parsed.todayDate]) {
           parsed.dailyHistory[parsed.todayDate] = {
             total: parsed.todayCount,
@@ -91,6 +107,8 @@ class AppState {
       todayDate: this.getTodayDateString(),
       todayCount: 0,
       dailyHistory: {},
+      energy: 0,
+      gameStats: { fighterWins: 0, wizardWins: 0, totalGamesPlayed: 0, bestCombo: 0 },
       googleSheetsUrl: "",
       googleSheetsPin: "",
       geminiApiKey: ""
@@ -145,6 +163,24 @@ class AppState {
 
     this.saveData();
     updateHeaderStats();
+  }
+
+  addEnergy(amount) {
+    const prev = typeof this.data.energy === "number" ? this.data.energy : 0;
+    const next = Math.max(0, Math.min(MAX_ENERGY, prev + Math.max(0, Math.round(amount))));
+    this.data.energy = next;
+    this.saveData();
+    updateHeaderStats();
+    return { added: next - prev, rawEarned: Math.max(0, Math.round(amount)), total: next, isFull: next >= MAX_ENERGY };
+  }
+
+  spendEnergy(cost) {
+    const current = typeof this.data.energy === "number" ? this.data.energy : 0;
+    if (current < cost) return false;
+    this.data.energy = Math.max(0, current - cost);
+    this.saveData();
+    updateHeaderStats();
+    return true;
   }
 }
 
@@ -208,6 +244,43 @@ const SoundSystem = {
       setTimeout(() => {
         this.playTone(freq, 'triangle', 0.25, 0.15);
       }, idx * 130);
+    });
+  },
+
+  playPunch() {
+    this.playTone(150, 'sawtooth', 0.11, 0.16);
+    setTimeout(() => this.playTone(95, 'square', 0.12, 0.14), 50);
+  },
+
+  playSuperHit() {
+    this.playTone(220, 'sawtooth', 0.1, 0.18);
+    setTimeout(() => this.playTone(330, 'square', 0.12, 0.18), 70);
+    setTimeout(() => this.playTone(110, 'sawtooth', 0.24, 0.22), 140);
+  },
+
+  playSpell() {
+    const notes = [587.33, 880, 1174.66]; // D5, A5, D6
+    notes.forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'sine', 0.16, 0.11), i * 55);
+    });
+  },
+
+  playSuperSpell() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'triangle', 0.22, 0.14), i * 55);
+    });
+  },
+
+  playEnemyHit() {
+    this.playTone(190, 'sawtooth', 0.15, 0.13);
+    setTimeout(() => this.playTone(130, 'sawtooth', 0.22, 0.14), 90);
+  },
+
+  playDefeat() {
+    const notes = [392.0, 349.23, 311.13, 261.63];
+    notes.forEach((f, i) => {
+      setTimeout(() => this.playTone(f, 'sawtooth', 0.24, 0.1), i * 160);
     });
   },
 
@@ -276,12 +349,48 @@ function showView(viewId) {
 
   if (viewId === 'view-dashboard') {
     renderDashboard();
+  } else if (viewId === 'view-arena-lobby' && window.MinigameArena) {
+    window.MinigameArena.renderLobby();
   }
 }
 
 function updateHeaderStats() {
   state.checkDayStreak(state.data);
-  document.getElementById('stat-today-count').textContent = state.data.todayCount;
+  const todayEl = document.getElementById('stat-today-count');
+  if (todayEl) todayEl.textContent = state.data.todayCount;
+
+  const energy = typeof state.data.energy === 'number' ? state.data.energy : 0;
+  const pct = Math.max(0, Math.min(100, Math.round((energy / MAX_ENERGY) * 100)));
+
+  const energyCountEl = document.getElementById('stat-energy-count');
+  if (energyCountEl) energyCountEl.textContent = energy;
+
+  const headerBatteryFill = document.getElementById('header-battery-fill');
+  if (headerBatteryFill) headerBatteryFill.style.width = `${pct}%`;
+
+  const headerBatteryBtn = document.getElementById('btn-open-arena');
+  if (headerBatteryBtn) {
+    headerBatteryBtn.classList.toggle('is-ready', energy >= MINIGAME_COST);
+  }
+
+  const dashEnergyText = document.getElementById('dashboard-energy-text');
+  if (dashEnergyText) dashEnergyText.textContent = `${energy} / ${MAX_ENERGY} ⚡`;
+
+  const dashBatteryFill = document.getElementById('dashboard-battery-fill');
+  if (dashBatteryFill) dashBatteryFill.style.width = `${pct}%`;
+
+  const dashArenaHint = document.getElementById('dashboard-arena-hint');
+  if (dashArenaHint) {
+    if (energy >= MINIGAME_COST) {
+      const gamesReady = Math.floor(energy / MINIGAME_COST);
+      dashArenaHint.textContent = gamesReady === 1
+        ? "Máš nabito na 1 souboj! Vyber si hru."
+        : `Máš nabito na ${gamesReady} souboje! Vyber si hru.`;
+    } else {
+      const missing = MINIGAME_COST - energy;
+      dashArenaHint.textContent = `Procvič lekci a doplň ještě ${missing} ⚡ pro vstup do souboje.`;
+    }
+  }
 }
 
 function renderStatsModal() {
@@ -702,6 +811,35 @@ function finishPracticeSession() {
 
   document.getElementById('summary-progress-fill').style.width = `${mastery}%`;
   document.getElementById('summary-mastery-percent').textContent = `${mastery} %`;
+
+  // Přičtení energie do baterky za dokončenou lekci
+  const answeredCount = (p.results.good || 0) + (p.results.medium || 0);
+  const rawEarned = answeredCount > 0
+    ? Math.max(5, (p.results.good || 0) * 3 + (p.results.medium || 0) * 2)
+    : 0;
+  const energyRes = state.addEnergy(rawEarned);
+
+  const earnedEl = document.getElementById('summary-energy-earned');
+  const totalEl = document.getElementById('summary-energy-total');
+  const fillEl = document.getElementById('summary-energy-fill');
+  const noteEl = document.getElementById('summary-energy-note');
+  const arenaBtn = document.getElementById('btn-summary-arena');
+
+  if (earnedEl) earnedEl.textContent = `+${energyRes.rawEarned} ⚡`;
+  if (totalEl) totalEl.textContent = `${energyRes.total} / ${MAX_ENERGY} ⚡`;
+  if (fillEl) fillEl.style.width = `${Math.round((energyRes.total / MAX_ENERGY) * 100)}%`;
+  if (noteEl) {
+    if (energyRes.isFull) {
+      noteEl.textContent = "Baterka je nabitá na 100 %! Čas vyrazit do Herní arény!";
+    } else if (energyRes.total >= MINIGAME_COST) {
+      noteEl.textContent = `Máš dost energie na minihru (1 souboj stojí ${MINIGAME_COST} ⚡).`;
+    } else {
+      noteEl.textContent = `Do další minihry chybí už jen ${MINIGAME_COST - energyRes.total} ⚡.`;
+    }
+  }
+  if (arenaBtn) {
+    arenaBtn.classList.toggle('hidden', energyRes.total < MINIGAME_COST);
+  }
 
   showView('view-summary');
 }

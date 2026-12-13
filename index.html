@@ -22,6 +22,13 @@
         </button>
       </div>
       <div class="header-right">
+        <button id="btn-open-arena" class="energy-badge" type="button" title="Energie do baterky – otevřít Herní arénu">
+          <span class="energy-bolt">⚡</span>
+          <span class="mini-battery" aria-hidden="true">
+            <span id="header-battery-fill" class="mini-battery-fill" style="width: 0%;"></span>
+          </span>
+          <span id="stat-energy-count">0</span>
+        </button>
         <button id="btn-open-stats" class="streak-badge" type="button" title="Zobrazit týdenní statistiku procvičování">
           <span class="target-icon">🎯</span>
           <span id="stat-today-count">0</span>
@@ -56,6 +63,29 @@
               <small>Chytrý mix ze všech kapitol</small>
             </span>
           </button>
+        </div>
+
+        <!-- ARENA / ENERGY BANNER -->
+        <div id="dashboard-arena-card" class="arena-banner-card">
+          <div class="arena-banner-top">
+            <div class="arena-banner-info">
+              <div class="arena-banner-title">🎮 Herní aréna &amp; Baterka</div>
+              <div id="dashboard-arena-hint" class="arena-banner-hint">Procvič lekci a nabij energii do minihry!</div>
+            </div>
+            <div class="arena-energy-pill" id="dashboard-energy-text">0 / 100 ⚡</div>
+          </div>
+          <div class="arena-battery-track">
+            <div id="dashboard-battery-fill" class="arena-battery-fill" style="width: 0%;"></div>
+          </div>
+          <div class="arena-banner-footer">
+            <div class="arena-mini-badges">
+              <span>🥊 Retro Bojovník</span>
+              <span>🪄 Kouzelná strážkyně</span>
+            </div>
+            <button id="btn-dashboard-arena" class="btn btn-arena btn-sm" type="button">
+              Hrát minihru ⚡
+            </button>
+          </div>
         </div>
 
         <!-- QUICK ACTIONS BAR -->
@@ -255,7 +285,24 @@
             </div>
           </div>
 
+          <div class="summary-energy-box" id="summary-energy-box">
+            <div class="summary-energy-header">
+              <span class="summary-energy-title">🔋 Energie do baterky</span>
+              <span id="summary-energy-earned" class="summary-energy-earned">+0 ⚡</span>
+            </div>
+            <div class="arena-battery-track">
+              <div id="summary-energy-fill" class="arena-battery-fill" style="width: 0%;"></div>
+            </div>
+            <div class="summary-energy-meta">
+              <span id="summary-energy-note" class="text-muted">Nasbírej 20 ⚡ a vyraz do souboje!</span>
+              <strong id="summary-energy-total">0 / 100 ⚡</strong>
+            </div>
+          </div>
+
           <div class="summary-actions">
+            <button id="btn-summary-arena" class="btn btn-arena btn-block btn-lg hidden">
+              🎮 Hrát minihru v Herní aréně
+            </button>
             <button id="btn-summary-repeat" class="btn btn-secondary btn-block">
               🔄 Zopakovat tuto lekci
             </button>
@@ -299,6 +346,197 @@
           </div>
           <div id="words-list-items" class="words-list">
             <!-- Dynamically generated word rows -->
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: ARENA LOBBY (VÝBĚR MINIHRY A NASTAVENÍ SOUBOJE) -->
+      <section id="view-arena-lobby" class="view">
+        <div class="arena-lobby-card">
+          <div class="arena-lobby-top-row">
+            <button id="btn-arena-back" class="btn-back">← Zpět na přehled</button>
+            <div class="arena-lobby-energy">
+              <span class="energy-bolt">⚡</span>
+              <strong id="lobby-energy-value">0 / 100</strong>
+            </div>
+          </div>
+
+          <h2 class="arena-lobby-heading">🎮 Herní aréna</h2>
+          <p class="text-muted arena-lobby-sub">
+            Za každou správnou odpověď zaútočíš! Jeden souboj stojí <strong>20 ⚡</strong> energie z baterky.
+          </p>
+
+          <div class="arena-battery-track lobby-battery">
+            <div id="lobby-battery-fill" class="arena-battery-fill" style="width: 0%;"></div>
+          </div>
+
+          <!-- GAME SELECTOR -->
+          <div class="setup-group mt-3">
+            <label class="setup-label">1. Vyber si minihru:</label>
+            <div class="game-choice-grid">
+              <button type="button" class="game-choice-card game-fighter active" data-game="fighter">
+                <div class="game-choice-art">🥊</div>
+                <div class="game-choice-body">
+                  <strong>Retro Bojovník</strong>
+                  <small>Arkáda ve stylu Tekkena. Správné odpovědi spouští údery a super komba!</small>
+                  <span class="game-wins-pill" id="wins-fighter-badge">🏆 0 výher</span>
+                </div>
+              </button>
+
+              <button type="button" class="game-choice-card game-wizard" data-game="wizard">
+                <div class="game-choice-art">🪄</div>
+                <div class="game-choice-body">
+                  <strong>Kouzelná strážkyně</strong>
+                  <small>Kouzelnický souboj s hůlkou. Sesílej mocná kouzla proti temným stínům!</small>
+                  <span class="game-wins-pill" id="wins-wizard-badge">🏆 0 výher</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- OPPONENT SELECTOR -->
+          <div class="setup-group">
+            <label class="setup-label">2. Vyber soupeře:</label>
+            <div id="arena-opponent-grid" class="opponent-grid">
+              <!-- Dynamically rendered per game -->
+            </div>
+          </div>
+
+          <!-- CHAPTER / SOURCE SELECTOR -->
+          <div class="setup-group">
+            <label class="setup-label" for="arena-chapter-select">3. Slovíčka pro souboj:</label>
+            <select id="arena-chapter-select" class="select-full"></select>
+          </div>
+
+          <!-- TRANSLATION DIRECTION -->
+          <div class="setup-group">
+            <label class="setup-label">4. Směr překladu:</label>
+            <div class="chips-group" id="arena-mode-chips">
+              <button type="button" class="chip active" data-arena-mode="cz-en">🇨🇿 ➔ 🇬🇧</button>
+              <button type="button" class="chip" data-arena-mode="en-cz">🇬🇧 ➔ 🇨🇿</button>
+              <button type="button" class="chip" data-arena-mode="random">🔀 Mix</button>
+            </div>
+          </div>
+
+          <div id="arena-lobby-warning" class="arena-warning hidden"></div>
+
+          <div class="setup-actions">
+            <button id="btn-start-arena-battle" class="btn btn-arena btn-lg btn-block" type="button">
+              ⚡ Spustit souboj (-20 ⚡)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: ARENA BATTLE (BOJOVKA / KOUZELNICKÝ SOUBOJ) -->
+      <section id="view-arena-battle" class="view">
+        <div id="arena-battle-shell" class="arena-battle-shell theme-fighter">
+          <!-- TOP BAR -->
+          <div class="battle-top-bar">
+            <button id="btn-exit-battle" class="battle-exit-btn" type="button" title="Ukončit souboj">✕ Konec</button>
+            <div id="battle-stage-title" class="battle-stage-title">RETRO ARÉNA</div>
+            <div id="battle-combo-badge" class="battle-combo-badge hidden">🔥 2x COMBO</div>
+          </div>
+
+          <!-- TEKKEN-STYLE DUAL HP HUD -->
+          <div class="battle-hud">
+            <div class="fighter-hud hud-player">
+              <div class="hud-name-row">
+                <span id="hud-player-name" class="hud-name">BOJOVNÍK</span>
+                <span id="hud-player-hp-text" class="hud-hp-num">100</span>
+              </div>
+              <div class="hp-bar-track">
+                <div id="hud-player-hp-fill" class="hp-bar-fill hp-player" style="width: 100%;"></div>
+              </div>
+              <div class="special-bar-wrap" title="Nabij 3 správné odpovědi v řadě pro speciální útok!">
+                <span id="special-bar-label" class="special-label">SUPER</span>
+                <div class="special-bar-track">
+                  <div id="hud-special-fill" class="special-bar-fill" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="hud-vs-badge" id="hud-vs-badge">VS</div>
+
+            <div class="fighter-hud hud-enemy">
+              <div class="hud-name-row">
+                <span id="hud-enemy-hp-text" class="hud-hp-num">100</span>
+                <span id="hud-enemy-name" class="hud-name">SOUPEŘ</span>
+              </div>
+              <div class="hp-bar-track">
+                <div id="hud-enemy-hp-fill" class="hp-bar-fill hp-enemy" style="width: 100%;"></div>
+              </div>
+              <div class="enemy-tier-label" id="hud-enemy-tier">Souboj 1</div>
+            </div>
+          </div>
+
+          <!-- ANIMATED BATTLE STAGE -->
+          <div id="battle-stage" class="battle-stage">
+            <div id="battle-bg-layer" class="battle-bg-layer"></div>
+            <div class="battle-floor"></div>
+
+            <div id="battle-player-actor" class="battle-actor actor-player">
+              <!-- SVG rendered by minigames.js -->
+            </div>
+
+            <div id="battle-projectile" class="battle-projectile hidden"></div>
+
+            <div id="battle-enemy-actor" class="battle-actor actor-enemy">
+              <!-- SVG rendered by minigames.js -->
+            </div>
+
+            <div id="battle-vfx-layer" class="battle-vfx-layer"></div>
+          </div>
+
+          <!-- 4-OPTION QUIZ PANEL -->
+          <div class="battle-quiz-panel">
+            <div class="battle-prompt-row">
+              <span id="battle-prompt-dir" class="battle-dir-badge">🇨🇿 ➔ 🇬🇧</span>
+              <button id="battle-audio-btn" class="battle-audio-btn hidden" type="button" title="Přehrát anglickou výslovnost">
+                🔊
+              </button>
+            </div>
+            <div id="battle-prompt-word" class="battle-prompt-word">slovo</div>
+
+            <div id="battle-options-grid" class="battle-options-grid">
+              <!-- 4 option buttons rendered dynamically -->
+            </div>
+          </div>
+
+          <!-- VICTORY / DEFEAT OVERLAY -->
+          <div id="battle-result-overlay" class="battle-result-overlay hidden">
+            <div class="battle-result-card">
+              <div id="battle-result-icon" class="battle-result-icon">🏆</div>
+              <h2 id="battle-result-title" class="battle-result-title">VÍTĚZSTVÍ!</h2>
+              <p id="battle-result-subtitle" class="battle-result-subtitle">Skvělý souboj!</p>
+
+              <div class="battle-result-stats">
+                <div class="battle-stat-pill">
+                  <span id="battle-res-correct">0</span>
+                  <small>Správně</small>
+                </div>
+                <div class="battle-stat-pill">
+                  <span id="battle-res-accuracy">0 %</span>
+                  <small>Přesnost</small>
+                </div>
+                <div class="battle-stat-pill">
+                  <span id="battle-res-combo">0x</span>
+                  <small>Max kombo</small>
+                </div>
+              </div>
+
+              <div class="battle-result-actions">
+                <button id="btn-battle-rematch" class="btn btn-arena btn-block" type="button">
+                  ⚔️ Hrát znovu (-20 ⚡)
+                </button>
+                <button id="btn-battle-to-lobby" class="btn btn-secondary btn-block" type="button">
+                  🎮 Zpět do Herní arény
+                </button>
+                <button id="btn-battle-to-dashboard" class="btn btn-primary btn-block" type="button">
+                  📚 Zpět na kapitoly
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -600,5 +838,6 @@
 
   <!-- MAIN SCRIPT -->
   <script src="app.js"></script>
+  <script src="minigames.js"></script>
 </body>
 </html>

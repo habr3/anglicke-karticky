@@ -1,9 +1,10 @@
-const CACHE_NAME = 'slovicka-v22';
+const CACHE_NAME = 'slovicka-v23';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './minigames.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
