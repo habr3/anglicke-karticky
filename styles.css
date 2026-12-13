@@ -3300,3 +3300,51 @@ input:focus, select:focus, textarea:focus {
     height: 144px;
   }
 }
+
+
+/* Finální K.O. animace: složení na zem (Street Fighter) + výbuch (Wizard Fighter) */
+.battle-actor.anim-ko-collapse {
+  transform-origin: center 88%;
+  animation: koCollapseToFloor 0.78s cubic-bezier(0.32, 0, 0.25, 1) forwards;
+}
+
+.battle-actor.actor-player.anim-ko-collapse {
+  animation-name: koCollapsePlayer;
+}
+
+.battle-actor.anim-ko-explode {
+  animation: koMagicExplode 0.72s ease-out forwards;
+}
+
+.battle-actor.anim-victory-hop {
+  animation: victoryHop 0.7s ease-in-out 2;
+}
+
+@keyframes koCollapseToFloor {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  25% { transform: translate(16px, -18px) rotate(22deg); filter: brightness(1.8); }
+  62% { transform: translate(24px, 44px) rotate(90deg); filter: brightness(0.9); }
+  78% { transform: translate(26px, 36px) rotate(84deg); }
+  100% { transform: translate(26px, 46px) rotate(90deg); opacity: 0.75; filter: saturate(0.6); }
+}
+
+@keyframes koCollapsePlayer {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  25% { transform: translate(-16px, -18px) rotate(-22deg); filter: brightness(1.8); }
+  62% { transform: translate(-24px, 44px) rotate(-90deg); filter: brightness(0.9); }
+  78% { transform: translate(-26px, 36px) rotate(-84deg); }
+  100% { transform: translate(-26px, 46px) rotate(-90deg); opacity: 0.75; filter: saturate(0.6); }
+}
+
+@keyframes koMagicExplode {
+  0% { transform: scale(1) rotate(0deg); filter: brightness(1); opacity: 1; }
+  18% { transform: scale(1.12) translateX(-6px); filter: brightness(2.4) drop-shadow(0 0 18px #FDE047); }
+  34% { transform: scale(1.22) translateX(6px); filter: brightness(3.2) drop-shadow(0 0 28px #C084FC); }
+  55% { transform: scale(1.55) rotate(16deg); filter: brightness(4) blur(1px); opacity: 0.9; }
+  100% { transform: scale(2.1) rotate(32deg); filter: brightness(5) blur(8px); opacity: 0; }
+}
+
+@keyframes victoryHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(-16px) scale(1.06); }
+}

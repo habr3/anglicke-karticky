@@ -996,7 +996,8 @@
   const ALL_ACTOR_ANIMS = [
     'anim-sf-double-jab', 'anim-sf-uppercut', 'anim-sf-roundhouse',
     'anim-sf-flying-kick', 'anim-sf-somersault', 'anim-sf-tornado-combo',
-    'anim-wiz-cast', 'anim-wiz-leap', 'anim-super', 'anim-enemy-attack', 'anim-hurt'
+    'anim-wiz-cast', 'anim-wiz-leap', 'anim-super', 'anim-enemy-attack',
+    'anim-hurt', 'anim-ko', 'anim-ko-collapse', 'anim-ko-explode', 'anim-victory-hop'
   ];
 
   function resetActorAnims(actor) {
@@ -1243,10 +1244,46 @@
 
     const playerActor = document.getElementById('battle-player-actor');
     const enemyActor = document.getElementById('battle-enemy-actor');
+    const isWizard = arenaState.selectedGame === 'wizard';
+
+    resetActorAnims(playerActor);
+    resetActorAnims(enemyActor);
+
     if (isVictory) {
-      enemyActor.classList.add('anim-ko');
+      if (isWizard) {
+        // Wizard Fighter: soupeř se rozzáří a vybuchne do záplavy magických hvězd
+        enemyActor.classList.add('anim-ko-explode');
+        playerActor.classList.add('anim-victory-hop');
+        triggerStageShake(true);
+        triggerStageFlash('flash-patronus');
+        SoundSystem.playSuperSpell();
+        spawnVfx('💥 MAGICKÝ VÝBUCH!', 'super', 'center');
+
+        setTimeout(() => {
+          BattleVfxCanvas.spawnShockwave(0.70, 0.50, '#FDE047', 95);
+          BattleVfxCanvas.spawnShockwave(0.70, 0.50, '#C084FC', 68);
+          BattleVfxCanvas.spawnSparks(0.70, 0.50, ['#FDE047', '#C084FC', '#38BDF8', '#FFFFFF', '#F472B6'], 65, 1.55);
+          SoundSystem.playSuperHit();
+          triggerStageShake(true);
+        }, 280);
+      } else {
+        // Street Fighter: soupeř se po K.O. složí na zem s dopadem a prachem
+        enemyActor.classList.add('anim-ko-collapse');
+        playerActor.classList.add('anim-victory-hop');
+        triggerStageShake(true);
+        triggerStageFlash('flash-super');
+        spawnVfx('🥊 K.O.!', 'super', 'center');
+
+        setTimeout(() => {
+          SoundSystem.playEnemyHit();
+          BattleVfxCanvas.spawnShockwave(0.72, 0.86, '#FDE047', 60);
+          BattleVfxCanvas.spawnSparks(0.72, 0.85, ['#CBD5E1', '#FDE047', '#F97316', '#FFFFFF'], 28, 1.15);
+          triggerStageShake(false);
+        }, 420);
+      }
     } else {
-      playerActor.classList.add('anim-ko');
+      playerActor.classList.add('anim-ko-collapse');
+      SoundSystem.playDefeat();
     }
 
     if (!state.data.gameStats) {
@@ -1257,15 +1294,11 @@
       state.data.gameStats.bestCombo = arenaState.maxCombo;
     }
     if (isVictory) {
-      if (arenaState.selectedGame === 'wizard') {
+      if (isWizard) {
         state.data.gameStats.wizardWins = (state.data.gameStats.wizardWins || 0) + 1;
       } else {
         state.data.gameStats.fighterWins = (state.data.gameStats.fighterWins || 0) + 1;
       }
-      SoundSystem.playFanfare();
-      if (typeof startConfetti === 'function') startConfetti();
-    } else {
-      SoundSystem.playDefeat();
     }
     state.saveData();
 
@@ -1291,7 +1324,16 @@
       ? `⚔️ Hrát znovu (-${MINIGAME_COST} ⚡)`
       : `🔋 Nedostatek energie (${state.data.energy || 0}/${MINIGAME_COST} ⚡)`;
 
-    document.getElementById('battle-result-overlay').classList.remove('hidden');
+    // Zobrazit vítězné/porážkové okno až po dohrání finální K.O. / výbuchové animace
+    const revealDelay = isVictory ? 1250 : 850;
+    setTimeout(() => {
+      if (state.activeView !== 'view-arena-battle') return;
+      if (isVictory) {
+        SoundSystem.playFanfare();
+        if (typeof startConfetti === 'function') startConfetti();
+      }
+      document.getElementById('battle-result-overlay').classList.remove('hidden');
+    }, revealDelay);
   }
 
   // =========================================================================
