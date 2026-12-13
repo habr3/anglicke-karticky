@@ -3111,3 +3111,190 @@ input:focus, select:focus, textarea:focus {
     gap: 5px;
   }
 }
+
+
+/* ==========================================================================
+   V2.2: SPRITY (PIXEL ART + 2D CARTOON), CANVAS VFX & ROZŠÍŘENÉ POHYBY
+   ========================================================================== */
+
+.is-pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.opponent-thumb {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.25));
+}
+
+.stage-bg-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+}
+
+.stage-bg-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.18) 0%, rgba(15, 23, 42, 0.04) 60%, rgba(15, 23, 42, 0.35) 100%);
+  pointer-events: none;
+}
+
+.theme-fighter .battle-floor {
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.28));
+  border-top: none;
+}
+
+.wizard-castle-pillars {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(15, 23, 42, 0.55) 0%, rgba(15, 23, 42, 0.55) 7%, transparent 7%, transparent 93%, rgba(15, 23, 42, 0.55) 93%);
+}
+
+/* Canvas 60 FPS VFX layer */
+.battle-vfx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Sprite Actors */
+.battle-actor {
+  width: 118px;
+  height: 126px;
+}
+
+.actor-sprite-img {
+  position: relative;
+  z-index: 2;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.55));
+}
+
+.actor-ground-shadow {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 72px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.45);
+  filter: blur(2px);
+  z-index: 1;
+}
+
+.actor-aura-glow {
+  position: absolute;
+  inset: 10px;
+  border-radius: 50%;
+  opacity: 0;
+  z-index: 1;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+.theme-fighter .battle-actor.has-combo-aura .actor-aura-glow {
+  opacity: 0.75;
+  background: radial-gradient(circle, rgba(249, 115, 22, 0.55), transparent 70%);
+  animation: comboAuraPulse 0.85s ease-in-out infinite;
+}
+
+.theme-wizard .battle-actor.has-combo-aura .actor-aura-glow {
+  opacity: 0.8;
+  background: radial-gradient(circle, rgba(168, 85, 247, 0.6), transparent 70%);
+  animation: comboAuraPulse 0.85s ease-in-out infinite;
+}
+
+@keyframes comboAuraPulse {
+  0%, 100% { transform: scale(0.92); opacity: 0.55; }
+  50% { transform: scale(1.16); opacity: 0.9; }
+}
+
+/* 6 Street Fighter Multi-Move Animations (údery, kopy, salta, komba!) */
+.battle-actor.anim-sf-double-jab {
+  animation: sfDoubleJab 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-sf-uppercut {
+  animation: sfUppercut 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-sf-roundhouse {
+  animation: sfRoundhouse 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-sf-flying-kick {
+  animation: sfFlyingKickArc 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-sf-somersault {
+  animation: sfSomersaultKick 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-sf-tornado-combo {
+  animation: sfTornadoCombo 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sfDoubleJab {
+  0% { transform: translate(0, 0) scale(1); }
+  22% { transform: translate(66px, -4px) scale(1.06); }
+  40% { transform: translate(42px, 0) scale(1); }
+  62% { transform: translate(86px, -8px) scale(1.12); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes sfUppercut {
+  0% { transform: translate(0, 0) scale(1); }
+  20% { transform: translate(26px, 6px) scale(0.95); }
+  52% { transform: translate(82px, -42px) rotate(-10deg) scale(1.14); filter: drop-shadow(0 0 14px #F97316); }
+  75% { transform: translate(64px, -18px) rotate(4deg); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes sfRoundhouse {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(44px, -10px) rotate(-12deg) scale(1.08); }
+  55% { transform: translate(92px, -16px) rotate(12deg) scale(1.14); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes sfFlyingKickArc {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  30% { transform: translate(42px, -38px) rotate(-10deg) scale(1.08); }
+  58% { transform: translate(98px, -24px) rotate(8deg) scale(1.15); }
+  80% { transform: translate(60px, -6px) rotate(0deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes sfSomersaultKick {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  35% { transform: translate(48px, -44px) rotate(180deg) scale(1.1); }
+  62% { transform: translate(96px, -14px) rotate(360deg) scale(1.16); filter: drop-shadow(0 0 14px #FDE047); }
+  100% { transform: translate(0, 0) rotate(360deg) scale(1); }
+}
+
+@keyframes sfTornadoCombo {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  28% { transform: translate(58px, -22px) rotate(360deg) scale(1.1); }
+  52% { transform: translate(94px, -6px) rotate(368deg) scale(1.15); filter: drop-shadow(0 0 14px #38BDF8); }
+  100% { transform: translate(0, 0) rotate(360deg) scale(1); }
+}
+
+@media (max-width: 400px) {
+  .battle-actor {
+    width: 96px;
+    height: 108px;
+  }
+}

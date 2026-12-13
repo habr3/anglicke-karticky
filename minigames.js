@@ -1,324 +1,556 @@
 /**
- * MINIGAMES.JS - Herní aréna (Street Fighter + Wizard Fighter)
- * Testovací minihry (výběr ze 4 možností) poháněné energií z lekcí slovíček.
+ * MINIGAMES.JS - Herní aréna (Street Fighter [Pixel Art] + Wizard Fighter [2D Cartoon])
+ * Datově řízený engine se sprity, přepínáním póz, bohatými komby a HTML5 Canvas VFX.
  */
 
 (function () {
-  const OPPONENTS = {
-    fighter: [
-      {
-        id: 'ninja',
-        name: 'Stínový Ninja',
-        tier: 'Lehký • 100 HP',
-        hp: 100,
-        enemyDamage: 18,
-        emoji: '🥷',
-        attackProj: '✦',
-        attackColor: '#F43F5E',
-        attackBeam: false
+  // =========================================================================
+  // 1. DATOVÁ KONFIGURACE MINIHER (snadno rozšiřitelné o další hry)
+  // =========================================================================
+
+  const GAME_CONFIGS = {
+    fighter: {
+      id: 'fighter',
+      title: '🥊 STREET FIGHTER',
+      playerName: 'FIGHTER',
+      vsBadge: 'VS',
+      specialLabel: 'HADOUKEN',
+      victoryIcon: '🥊🏆',
+      victoryTitle: 'K.O. — VÍTĚZSTVÍ!',
+      themeClass: 'theme-fighter',
+      pixelArt: true,
+      backgroundImage: 'assets/fighter/bg.jpg',
+      playerSprites: {
+        idle: 'assets/fighter/player_idle.png',
+        punch: 'assets/fighter/player_punch.png',
+        kick: 'assets/fighter/player_kick.png'
       },
-      {
-        id: 'cyber',
-        name: 'Kyber Robo',
-        tier: 'Střední • 140 HP',
-        hp: 140,
-        enemyDamage: 22,
-        emoji: '🤖',
-        attackProj: '⚡',
-        attackColor: '#22D3EE',
-        attackBeam: true
+      opponents: [
+        {
+          id: 'ninja',
+          name: 'Stínový Ninja',
+          tier: 'Lehký • 100 HP',
+          hp: 100,
+          enemyDamage: 18,
+          emoji: '🥷',
+          sprite: 'assets/fighter/enemy_ninja.png',
+          attackStyle: 'slash',
+          attackColor: '#F43F5E'
+        },
+        {
+          id: 'cyber',
+          name: 'Kyber Robo',
+          tier: 'Střední • 140 HP',
+          hp: 140,
+          enemyDamage: 22,
+          emoji: '🤖',
+          sprite: 'assets/fighter/enemy_cyber.png',
+          attackStyle: 'lightning',
+          attackColor: '#22D3EE'
+        },
+        {
+          id: 'dragon',
+          name: 'Dračí Šampion',
+          tier: 'Boss • 180 HP',
+          hp: 180,
+          enemyDamage: 25,
+          emoji: '🐉',
+          sprite: 'assets/fighter/enemy_dragon.png',
+          attackStyle: 'fireball',
+          attackColor: '#F97316'
+        }
+      ]
+    },
+    wizard: {
+      id: 'wizard',
+      title: '🪄 WIZARD FIGHTER',
+      playerName: 'WIZARD',
+      vsBadge: '🪄',
+      specialLabel: 'PATRONUS',
+      victoryIcon: '🪄🏆',
+      victoryTitle: 'WIZARD VICTORY!',
+      themeClass: 'theme-wizard',
+      pixelArt: false,
+      backgroundImage: null,
+      playerSprites: {
+        idle: 'assets/wizard/player_idle.png',
+        cast: 'assets/wizard/player_idle.png'
       },
-      {
-        id: 'dragon',
-        name: 'Dračí Šampion',
-        tier: 'Boss • 180 HP',
-        hp: 180,
-        enemyDamage: 25,
-        emoji: '🐉',
-        attackProj: '🔥',
-        attackColor: '#F97316',
-        attackBeam: true
-      }
-    ],
-    wizard: [
-      {
-        id: 'pixie',
-        name: 'Zlobivý Skřítek',
-        tier: 'Lehký • 100 HP',
-        hp: 100,
-        enemyDamage: 18,
-        emoji: '🧚',
-        attackProj: '❄️',
-        attackColor: '#38BDF8',
-        attackBeam: false
-      },
-      {
-        id: 'wraith',
-        name: 'Stínový Přízrak',
-        tier: 'Střední • 140 HP',
-        hp: 140,
-        enemyDamage: 22,
-        emoji: '👻',
-        attackProj: '🟣',
-        attackColor: '#A855F7',
-        attackBeam: true
-      },
-      {
-        id: 'darkdragon',
-        name: 'Temný Bazilišek',
-        tier: 'Boss • 180 HP',
-        hp: 180,
-        enemyDamage: 25,
-        emoji: '🐲',
-        attackProj: '💚',
-        attackColor: '#10B981',
-        attackBeam: true
-      }
-    ]
+      opponents: [
+        {
+          id: 'pixie',
+          name: 'Zlobivý Skřítek',
+          tier: 'Lehký • 100 HP',
+          hp: 100,
+          enemyDamage: 18,
+          emoji: '🧚',
+          sprite: 'assets/wizard/enemy_pixie.png',
+          attackStyle: 'lightning',
+          attackColor: '#38BDF8'
+        },
+        {
+          id: 'wraith',
+          name: 'Stínový Přízrak',
+          tier: 'Střední • 140 HP',
+          hp: 140,
+          enemyDamage: 22,
+          emoji: '👻',
+          sprite: 'assets/wizard/enemy_wraith.png',
+          attackStyle: 'orb',
+          attackColor: '#A855F7'
+        },
+        {
+          id: 'darkdragon',
+          name: 'Temný Bazilišek',
+          tier: 'Boss • 180 HP',
+          hp: 180,
+          enemyDamage: 25,
+          emoji: '🐲',
+          sprite: 'assets/wizard/enemy_basilisk.png',
+          attackStyle: 'fireball',
+          attackColor: '#F59E0B'
+        }
+      ]
+    }
   };
 
+  // Bohatá choreografie pohybů pro Street Fighter (ruce, nohy, salta, komba!)
   const FIGHTER_MOVES = [
-    { anim: 'anim-sf-punch', callout: 'UPPERCUT!', proj: '💥', beam: false, colors: ['#FDE047', '#F97316', '#EF4444'] },
-    { anim: 'anim-sf-kick', callout: 'FLYING KICK!', proj: '⚡', beam: false, colors: ['#38BDF8', '#FDE047', '#FFFFFF'] },
-    { anim: 'anim-sf-spin', callout: 'TORNADO KICK!', proj: '🌪️', beam: false, colors: ['#FB923C', '#FDE047', '#F43F5E'] },
-    { anim: 'anim-sf-punch', callout: 'SHORYUKEN!', proj: '🔥', beam: false, colors: ['#F97316', '#FDE047', '#EF4444'] }
+    {
+      name: 'DOUBLE JAB!',
+      pose: 'punch',
+      anim: 'anim-sf-double-jab',
+      doubleHit: true,
+      vfx: 'slash',
+      colors: ['#FDE047', '#F97316', '#FFFFFF']
+    },
+    {
+      name: 'SHORYUKEN!',
+      pose: 'punch',
+      anim: 'anim-sf-uppercut',
+      doubleHit: false,
+      vfx: 'uppercut',
+      colors: ['#F97316', '#FDE047', '#EF4444']
+    },
+    {
+      name: 'ROUNDHOUSE KICK!',
+      pose: 'kick',
+      anim: 'anim-sf-roundhouse',
+      doubleHit: false,
+      vfx: 'kick-arc',
+      colors: ['#38BDF8', '#FFFFFF', '#FDE047']
+    },
+    {
+      name: 'FLYING KICK!',
+      pose: 'kick',
+      anim: 'anim-sf-flying-kick',
+      doubleHit: false,
+      vfx: 'kick-arc',
+      colors: ['#FDE047', '#38BDF8', '#FFFFFF']
+    },
+    {
+      name: 'SALTO KICK!',
+      pose: 'kick',
+      anim: 'anim-sf-somersault',
+      doubleHit: false,
+      vfx: 'shockwave',
+      colors: ['#FB923C', '#FDE047', '#F43F5E']
+    },
+    {
+      name: 'TORNADO COMBO!',
+      pose: 'kick',
+      secondPose: 'punch',
+      anim: 'anim-sf-tornado-combo',
+      doubleHit: true,
+      vfx: 'slash',
+      colors: ['#F43F5E', '#FDE047', '#38BDF8']
+    }
   ];
 
+  // Kouzla pro Wizard Fighter
   const WIZARD_SPELLS = [
-    { anim: 'anim-wiz-cast', callout: 'EXPELLIARMUS!', proj: '⚡', beam: true, beamClass: 'beam-crimson', colors: ['#F87171', '#FDE047', '#FFFFFF'] },
-    { anim: 'anim-wiz-cast', callout: 'STUPOR!', proj: '🔴✨', beam: false, beamClass: '', colors: ['#FB7185', '#F43F5E', '#FDE047'] },
-    { anim: 'anim-wiz-leap', callout: 'LUMOS MAXIMA!', proj: '🌟', beam: true, beamClass: 'beam-gold', colors: ['#FEF08A', '#FBBF24', '#FFFFFF'] },
-    { anim: 'anim-wiz-cast', callout: 'INCENDIO!', proj: '🔥✨', beam: false, beamClass: '', colors: ['#FB923C', '#FDE047', '#EF4444'] }
+    {
+      name: 'EXPELLIARMUS!',
+      anim: 'anim-wiz-cast',
+      vfx: 'lightning',
+      colors: ['#F87171', '#FDE047', '#FFFFFF']
+    },
+    {
+      name: 'STUPOR!',
+      anim: 'anim-wiz-cast',
+      vfx: 'orb',
+      colors: ['#F43F5E', '#FB7185', '#FDE047']
+    },
+    {
+      name: 'LUMOS MAXIMA!',
+      anim: 'anim-wiz-leap',
+      vfx: 'starburst',
+      colors: ['#FEF08A', '#FBBF24', '#FFFFFF']
+    },
+    {
+      name: 'INCENDIO!',
+      anim: 'anim-wiz-cast',
+      vfx: 'fireball',
+      colors: ['#F97316', '#FDE047', '#EF4444']
+    }
   ];
 
   // =========================================================================
-  // PROPRACOVANÉ SVG POSTAVY A PROSTŘEDÍ
+  // 2. HTML5 CANVAS 60 FPS VFX ENGINE (blesky, Hadouken, Patronus, částice)
   // =========================================================================
 
-  function getPlayerSvg(gameType) {
-    if (gameType === 'wizard') {
-      return `
-        <svg viewBox="0 0 130 145" class="actor-svg" aria-label="Wizard Fighter">
-          <defs>
-            <radialGradient id="wizAuraGrad" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#C084FC" stop-opacity="0.7"/>
-              <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="wizCloakGrad" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stop-color="#312E81"/>
-              <stop offset="100%" stop-color="#0F172A"/>
-            </linearGradient>
-          </defs>
-          <!-- Magický kruh pod nohama (zobrazí se při kombu) -->
-          <ellipse cx="56" cy="134" rx="34" ry="8" fill="none" stroke="#C084FC" stroke-width="2" stroke-dasharray="6 4" class="combo-aura-ring"/>
-          <!-- Stín -->
-          <ellipse cx="56" cy="135" rx="26" ry="5" fill="#000" opacity="0.35"/>
-          <!-- Vlající plášť -->
-          <path d="M36 68 L16 132 Q40 126 56 132 Q72 126 90 132 L76 68 Z" fill="url(#wizCloakGrad)" stroke="#6366F1" stroke-width="1.8" class="svg-cape"/>
-          <!-- Kouzelnické hvězdičky na plášti -->
-          <text x="28" y="114" font-size="8" fill="#FDE047" opacity="0.8">✦</text>
-          <text x="68" y="108" font-size="7" fill="#38BDF8" opacity="0.8">✦</text>
-          <!-- Šála (červeno-zlatá) -->
-          <path d="M40 66 Q56 75 72 66 L75 78 Q56 85 38 78 Z" fill="#B91C1C"/>
-          <rect x="44" y="69" width="6" height="9" fill="#FBBF24" rx="1"/>
-          <rect x="58" y="69" width="6" height="9" fill="#FBBF24" rx="1"/>
-          <path d="M58 76 L70 104 L61 107 L51 78 Z" fill="#B91C1C"/>
-          <rect x="57" y="87" width="8" height="4" fill="#FBBF24" transform="rotate(-18 57 87)"/>
-          <!-- Vlasy a obličej -->
-          <path d="M35 45 Q32 74 42 77 L70 77 Q78 72 74 45 Z" fill="#78350F"/>
-          <circle cx="56" cy="52" r="15.5" fill="#FDE68A"/>
-          <circle cx="61" cy="50" r="2.4" fill="#1E293B"/>
-          <circle cx="51" cy="50" r="2.4" fill="#1E293B"/>
-          <circle cx="61.8" cy="49.2" r="0.8" fill="#FFF"/>
-          <circle cx="51.8" cy="49.2" r="0.8" fill="#FFF"/>
-          <path d="M51 58 Q56 62 61 58" stroke="#9A3412" stroke-width="2" fill="none" stroke-linecap="round"/>
-          <!-- Kouzelnický klobouk -->
-          <ellipse cx="56" cy="39" rx="30" ry="6.5" fill="#1E1B4B" stroke="#FBBF24" stroke-width="1.6"/>
-          <path d="M34 38 L52 6 L75 38 Z" fill="#312E81" stroke="#4338CA" stroke-width="1.2"/>
-          <path d="M39 34 Q56 38 71 34" stroke="#FBBF24" stroke-width="3.2" fill="none"/>
-          <text x="50" y="28" font-size="10" fill="#FDE047">★</text>
-          <!-- Ruka s kouzelnou hůlkou -->
-          <g class="svg-wand-arm">
-            <path d="M70 76 L96 64" stroke="#1E1B4B" stroke-width="8.5" stroke-linecap="round"/>
-            <circle cx="97" cy="63" r="4.8" fill="#FDE68A"/>
-            <line x1="98" y1="62" x2="122" y2="48" stroke="#92400E" stroke-width="3.8" stroke-linecap="round"/>
-            <circle cx="122" cy="48" r="10" fill="url(#wizAuraGrad)" class="wand-pulse"/>
-            <circle cx="122" cy="48" r="4.5" fill="#38BDF8" opacity="0.85"/>
-            <circle cx="122" cy="48" r="2.2" fill="#FFFFFF"/>
-          </g>
-        </svg>
-      `;
-    }
+  const BattleVfxCanvas = {
+    canvas: null,
+    ctx: null,
+    width: 400,
+    height: 165,
+    rafId: null,
+    particles: [],
+    rings: [],
+    bolts: [],
+    orbs: [],
+    arcs: [],
 
-    // Street Fighter (propracovaný bojovník s vlající čelenkou a dynamickým postojem)
-    return `
-      <svg viewBox="0 0 130 145" class="actor-svg" aria-label="Street Fighter">
-        <defs>
-          <linearGradient id="sfGiGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#FFFFFF"/>
-            <stop offset="100%" stop-color="#CBD5E1"/>
-          </linearGradient>
-          <linearGradient id="sfGloveGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#F97316"/>
-            <stop offset="100%" stop-color="#DC2626"/>
-          </linearGradient>
-        </defs>
-        <!-- Plamenný kruh při kombu -->
-        <ellipse cx="56" cy="134" rx="34" ry="8" fill="none" stroke="#F97316" stroke-width="2.5" stroke-dasharray="8 4" class="combo-aura-ring"/>
-        <!-- Stín -->
-        <ellipse cx="56" cy="135" rx="28" ry="5" fill="#000" opacity="0.4"/>
-        <!-- Nohy v bojovém postoji -->
-        <path d="M44 96 L28 132 L43 132 L54 102 Z" fill="url(#sfGiGrad)" stroke="#94A3B8" stroke-width="1.5"/>
-        <path d="M64 96 L82 132 L68 132 L56 102 Z" fill="url(#sfGiGrad)" stroke="#94A3B8" stroke-width="1.5"/>
-        <!-- Boty / bandáže -->
-        <rect x="27" y="125" width="16" height="8" fill="#1E293B" rx="3"/>
-        <rect x="68" y="125" width="16" height="8" fill="#1E293B" rx="3"/>
-        <!-- Tělo / karate kimono -->
-        <path d="M36 58 L75 58 L72 99 L38 99 Z" fill="url(#sfGiGrad)" stroke="#94A3B8" stroke-width="1.8"/>
-        <path d="M46 58 L56 77 L66 58" fill="#FDBA74"/>
-        <path d="M46 58 L56 77 L66 58" fill="none" stroke="#475569" stroke-width="2"/>
-        <!-- Černý pásek -->
-        <rect x="37" y="86" width="36" height="7.5" fill="#0F172A" rx="2"/>
-        <path d="M55 92 L48 110 L54 112 L60 93 Z" fill="#0F172A"/>
-        <!-- Hlava -->
-        <circle cx="56" cy="40" r="15.5" fill="#FDBA74"/>
-        <!-- Špičaté anime vlasy -->
-        <path d="M39 36 L43 21 L50 27 L57 18 L63 26 L70 22 L72 36 L66 32 L60 35 L54 31 L46 35 Z" fill="#1E293B"/>
-        <!-- Vlající červená čelenka -->
-        <g class="svg-headband">
-          <path d="M40 33 L16 39 L20 45 L41 37 Z" fill="#DC2626"/>
-          <path d="M40 36 L20 49 L26 52 L42 39 Z" fill="#EF4444"/>
-        </g>
-        <rect x="40" y="31.5" width="32" height="5.5" fill="#EF4444" rx="2"/>
-        <!-- Odhodlaný výraz -->
-        <path d="M55 37 L66 39" stroke="#0F172A" stroke-width="2.2" stroke-linecap="round"/>
-        <rect x="59" y="40" width="5" height="2.6" fill="#0F172A" rx="1"/>
-        <path d="M56 48 L64 47" stroke="#7C2D12" stroke-width="2" stroke-linecap="round"/>
-        <!-- Zadní paže -->
-        <path d="M42 66 L26 76 L44 82" stroke="#FDBA74" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-        <circle cx="48" cy="82" r="8.5" fill="url(#sfGloveGrad)" stroke="#991B1B" stroke-width="1.8"/>
-        <!-- Přední úderná paže -->
-        <g class="svg-punch-arm">
-          <path d="M70 64 L94 67" stroke="#FDBA74" stroke-width="8.5" stroke-linecap="round"/>
-          <circle cx="100" cy="67" r="10.5" fill="url(#sfGloveGrad)" stroke="#991B1B" stroke-width="2"/>
-          <circle cx="102" cy="64" r="3.2" fill="#FED7AA" opacity="0.75"/>
-        </g>
-      </svg>
-    `;
-  }
+    init() {
+      this.canvas = document.getElementById('battle-vfx-canvas');
+      if (!this.canvas) return;
+      this.ctx = this.canvas.getContext('2d');
+      this.resize();
+    },
 
-  function getEnemySvg(opponentId) {
-    switch (opponentId) {
-      case 'ninja':
-        return `
-          <svg viewBox="0 0 130 145" class="actor-svg" aria-label="Stínový Ninja">
-            <ellipse cx="64" cy="135" rx="26" ry="5" fill="#000" opacity="0.4"/>
-            <path d="M48 96 L34 132 L48 132 L56 102 Z" fill="#1E293B"/>
-            <path d="M68 96 L84 132 L70 132 L60 102 Z" fill="#1E293B"/>
-            <path d="M42 58 L80 58 L76 99 L44 99 Z" fill="#0F172A" stroke="#334155" stroke-width="2"/>
-            <rect x="43" y="84" width="35" height="6.5" fill="#EF4444" rx="2"/>
-            <!-- Katana na zádech -->
-            <line x1="76" y1="62" x2="108" y2="26" stroke="#CBD5E1" stroke-width="4.5" stroke-linecap="round"/>
-            <line x1="94" y1="38" x2="102" y2="46" stroke="#FBBF24" stroke-width="3.5" stroke-linecap="round"/>
-            <!-- Hlava -->
-            <circle cx="60" cy="41" r="15.5" fill="#0F172A"/>
-            <rect x="46" y="36" width="20" height="7.5" fill="#FDE68A" rx="3"/>
-            <circle cx="52" cy="39.5" r="2.4" fill="#EF4444"/>
-            <circle cx="60" cy="39.5" r="2.4" fill="#EF4444"/>
-            <path d="M75 35 L100 29 L95 37 L75 40 Z" fill="#EF4444" class="svg-headband"/>
-            <!-- Ruka -->
-            <path d="M44 66 L22 68" stroke="#1E293B" stroke-width="8.5" stroke-linecap="round"/>
-            <circle cx="18" cy="68" r="8.5" fill="#EF4444" stroke="#7F1D1D" stroke-width="1.8"/>
-          </svg>
-        `;
-      case 'cyber':
-        return `
-          <svg viewBox="0 0 130 145" class="actor-svg" aria-label="Kyber Robo">
-            <ellipse cx="64" cy="135" rx="28" ry="5" fill="#000" opacity="0.4"/>
-            <rect x="44" y="96" width="14" height="34" fill="#334155" rx="4" stroke="#22D3EE" stroke-width="1.2"/>
-            <rect x="66" y="96" width="14" height="34" fill="#334155" rx="4" stroke="#22D3EE" stroke-width="1.2"/>
-            <rect x="38" y="54" width="48" height="45" fill="#475569" stroke="#22D3EE" stroke-width="2.5" rx="8"/>
-            <circle cx="62" cy="76" r="10.5" fill="#0891B2"/>
-            <circle cx="62" cy="76" r="5.5" fill="#67E8F9" class="wand-pulse"/>
-            <rect x="44" y="23" width="36" height="27" fill="#334155" stroke="#22D3EE" stroke-width="2" rx="6"/>
-            <rect x="46" y="32" width="24" height="7.5" fill="#06B6D4" rx="3"/>
-            <line x1="62" y1="23" x2="62" y2="12" stroke="#22D3EE" stroke-width="3"/>
-            <circle cx="62" cy="10" r="4.5" fill="#F43F5E"/>
-            <path d="M38 66 L16 70" stroke="#64748B" stroke-width="10.5" stroke-linecap="round"/>
-            <circle cx="15" cy="70" r="10" fill="#06B6D4" stroke="#CFFAFE" stroke-width="1.5"/>
-          </svg>
-        `;
-      case 'dragon':
-        return `
-          <svg viewBox="0 0 130 145" class="actor-svg" aria-label="Dračí Šampion">
-            <ellipse cx="64" cy="135" rx="30" ry="5" fill="#000" opacity="0.45"/>
-            <path d="M72 60 L118 26 L108 74 L76 80 Z" fill="#991B1B" stroke="#F59E0B" stroke-width="2" class="svg-cape"/>
-            <path d="M44 96 L34 132 L50 132 L56 100 Z" fill="#7F1D1D"/>
-            <path d="M66 96 L84 132 L68 132 L60 100 Z" fill="#7F1D1D"/>
-            <path d="M38 56 L82 56 L78 99 L42 99 Z" fill="#B91C1C" stroke="#FBBF24" stroke-width="2"/>
-            <path d="M50 60 L70 60 L66 95 L54 95 Z" fill="#F59E0B" opacity="0.9"/>
-            <path d="M48 27 L36 8 L54 24 Z" fill="#FBBF24"/>
-            <path d="M70 27 L84 8 L66 24 Z" fill="#FBBF24"/>
-            <circle cx="59" cy="40" r="16.5" fill="#991B1B"/>
-            <circle cx="51" cy="39" r="3.2" fill="#FDE047"/>
-            <circle cx="61" cy="39" r="3.2" fill="#FDE047"/>
-            <path d="M38 66 L14 66" stroke="#B91C1C" stroke-width="9.5" stroke-linecap="round"/>
-            <circle cx="14" cy="66" r="11" fill="#F59E0B" stroke="#FEF08A" stroke-width="1.5"/>
-          </svg>
-        `;
-      case 'pixie':
-        return `
-          <svg viewBox="0 0 130 145" class="actor-svg" aria-label="Zlobivý Skřítek">
-            <ellipse cx="62" cy="134" rx="20" ry="4.5" fill="#000" opacity="0.3"/>
-            <ellipse cx="86" cy="54" rx="24" ry="11" fill="#BAE6FD" opacity="0.75" transform="rotate(-24 86 54)" class="svg-cape"/>
-            <ellipse cx="90" cy="72" rx="18" ry="8.5" fill="#E0F2FE" opacity="0.65" transform="rotate(15 90 72)"/>
-            <ellipse cx="62" cy="78" rx="17" ry="23" fill="#0284C7" stroke="#7DD3FC" stroke-width="1.5"/>
-            <path d="M46 44 L26 32 L44 52 Z" fill="#38BDF8"/>
-            <path d="M74 44 L94 32 L76 52 Z" fill="#38BDF8"/>
-            <circle cx="60" cy="48" r="16.5" fill="#38BDF8"/>
-            <circle cx="53" cy="47" r="3.3" fill="#FEF08A"/>
-            <circle cx="64" cy="47" r="3.3" fill="#FEF08A"/>
-            <path d="M51 56 Q59 63 66 55" stroke="#0C4A6E" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-            <circle cx="24" cy="66" r="8" fill="#7DD3FC" opacity="0.85" class="wand-pulse"/>
-          </svg>
-        `;
-      case 'wraith':
-        return `
-          <svg viewBox="0 0 130 145" class="actor-svg" aria-label="Stínový Přízrak">
-            <ellipse cx="62" cy="136" rx="24" ry="4.5" fill="#4C1D95" opacity="0.45"/>
-            <path d="M62 18 Q90 22 92 62 L100 128 Q82 114 72 130 Q62 114 50 130 Q38 116 26 126 L34 62 Q36 22 62 18 Z" fill="#1E1B4B" stroke="#8B5CF6" stroke-width="2" class="svg-cape"/>
-            <ellipse cx="58" cy="46" rx="15" ry="18" fill="#020617"/>
-            <circle cx="52" cy="44" r="3.2" fill="#C084FC"/>
-            <circle cx="62" cy="44" r="3.2" fill="#C084FC"/>
-            <circle cx="22" cy="70" r="11" fill="#9333EA" opacity="0.55" class="wand-pulse"/>
-            <circle cx="22" cy="70" r="5" fill="#F3E8FF"/>
-          </svg>
-        `;
-      case 'darkdragon':
-      default:
-        return `
-          <svg viewBox="0 0 130 145" class="actor-svg" aria-label="Temný Bazilišek">
-            <ellipse cx="64" cy="135" rx="28" ry="5" fill="#000" opacity="0.4"/>
-            <path d="M68 46 L112 18 L102 66 L76 74 Z" fill="#065F46" stroke="#34D399" stroke-width="2" class="svg-cape"/>
-            <path d="M46 128 Q34 98 58 84 Q82 72 66 46" stroke="#059669" stroke-width="23" fill="none" stroke-linecap="round"/>
-            <path d="M48 128 Q38 100 58 86 Q78 74 64 50" stroke="#34D399" stroke-width="7.5" fill="none" stroke-linecap="round" opacity="0.65"/>
-            <ellipse cx="52" cy="42" rx="21" ry="15.5" fill="#047857" stroke="#6EE7B7" stroke-width="2"/>
-            <path d="M58 27 L74 12 L70 31 Z" fill="#FBBF24"/>
-            <circle cx="44" cy="40" r="3.8" fill="#FDE047"/>
-            <circle cx="44" cy="40" r="1.6" fill="#0F172A"/>
-            <path d="M31 48 L16 52 L23 55 L14 59" stroke="#F43F5E" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-          </svg>
-        `;
+    resize() {
+      if (!this.canvas) return;
+      const stage = document.getElementById('battle-stage');
+      if (!stage) return;
+      const rect = stage.getBoundingClientRect();
+      const w = Math.max(300, Math.round(rect.width || 400));
+      const h = Math.max(140, Math.round(rect.height || 165));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.width = w;
+      this.height = h;
+      this.canvas.width = w * dpr;
+      this.canvas.height = h * dpr;
+      if (this.ctx) {
+        this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+    },
+
+    startLoop() {
+      if (this.rafId) return;
+      const tick = () => {
+        this.updateAndDraw();
+        if (
+          this.particles.length > 0 ||
+          this.rings.length > 0 ||
+          this.bolts.length > 0 ||
+          this.orbs.length > 0 ||
+          this.arcs.length > 0
+        ) {
+          this.rafId = requestAnimationFrame(tick);
+        } else {
+          this.rafId = null;
+          if (this.ctx) this.ctx.clearRect(0, 0, this.width, this.height);
+        }
+      };
+      this.rafId = requestAnimationFrame(tick);
+    },
+
+    clear() {
+      this.particles = [];
+      this.rings = [];
+      this.bolts = [];
+      this.orbs = [];
+      this.arcs = [];
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+      if (this.ctx) this.ctx.clearRect(0, 0, this.width, this.height);
+    },
+
+    spawnSparks(xPct, yPct, colors, count = 22, power = 1) {
+      this.resize();
+      const cx = this.width * xPct;
+      const cy = this.height * yPct;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const speed = (2.2 + Math.random() * 5.2) * power;
+        this.particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.8,
+          r: (2 + Math.random() * 3.5) * power,
+          color: colors[i % colors.length],
+          life: 1,
+          decay: 0.028 + Math.random() * 0.025,
+          gravity: 0.14,
+          star: Math.random() > 0.55
+        });
+      }
+      this.startLoop();
+    },
+
+    spawnShockwave(xPct, yPct, color, maxR = 54) {
+      this.resize();
+      this.rings.push({
+        x: this.width * xPct,
+        y: this.height * yPct,
+        r: 8,
+        maxR,
+        color,
+        life: 1
+      });
+      this.startLoop();
+    },
+
+    spawnLightning(fromEnemy, color = '#FDE047', coreColor = '#FFFFFF', thickness = 3.5) {
+      this.resize();
+      const x1 = fromEnemy ? this.width * 0.74 : this.width * 0.26;
+      const x2 = fromEnemy ? this.width * 0.24 : this.width * 0.76;
+      const y1 = this.height * 0.48;
+      const y2 = this.height * 0.46;
+
+      const segments = 10;
+      const pts = [];
+      for (let i = 0; i <= segments; i++) {
+        const t = i / segments;
+        const jitter = i === 0 || i === segments ? 0 : (Math.random() - 0.5) * 28;
+        pts.push({
+          x: x1 + (x2 - x1) * t,
+          y: y1 + (y2 - y1) * t + jitter
+        });
+      }
+      this.bolts.push({ pts, color, coreColor, thickness, life: 1 });
+      this.startLoop();
+    },
+
+    spawnOrb(fromEnemy, color, coreColor, radius = 15, isSuper = false) {
+      this.resize();
+      const startX = fromEnemy ? this.width * 0.72 : this.width * 0.27;
+      const endX = fromEnemy ? this.width * 0.24 : this.width * 0.76;
+      const y = this.height * 0.48;
+      this.orbs.push({
+        x: startX,
+        startX,
+        endX,
+        y,
+        t: 0,
+        speed: isSuper ? 0.055 : 0.075,
+        radius,
+        color,
+        coreColor,
+        isSuper
+      });
+      this.startLoop();
+    },
+
+    spawnSlashArc(xPct, yPct, color, isUppercut = false) {
+      this.resize();
+      this.arcs.push({
+        x: this.width * xPct,
+        y: this.height * yPct,
+        r: isUppercut ? 46 : 38,
+        startAngle: isUppercut ? Math.PI * 0.7 : -Math.PI * 0.65,
+        endAngle: isUppercut ? -Math.PI * 0.35 : Math.PI * 0.45,
+        color,
+        life: 1
+      });
+      this.startLoop();
+    },
+
+    updateAndDraw() {
+      const ctx = this.ctx;
+      if (!ctx) return;
+      ctx.clearRect(0, 0, this.width, this.height);
+
+      // 1. Shockwave rings
+      for (let i = this.rings.length - 1; i >= 0; i--) {
+        const ring = this.rings[i];
+        ring.r += (ring.maxR - ring.r) * 0.22;
+        ring.life -= 0.065;
+        if (ring.life <= 0) {
+          this.rings.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ring.life);
+        ctx.strokeStyle = ring.color;
+        ctx.lineWidth = 4 * ring.life;
+        ctx.shadowColor = ring.color;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 2. Martial arts slash arcs
+      for (let i = this.arcs.length - 1; i >= 0; i--) {
+        const a = this.arcs[i];
+        a.r += 2.2;
+        a.life -= 0.07;
+        if (a.life <= 0) {
+          this.arcs.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, a.life);
+        ctx.strokeStyle = a.color;
+        ctx.lineWidth = 9 * a.life;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = a.color;
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, a.r, a.startAngle, a.endAngle);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. Lightning bolts
+      for (let i = this.bolts.length - 1; i >= 0; i--) {
+        const b = this.bolts[i];
+        b.life -= 0.065;
+        if (b.life <= 0) {
+          this.bolts.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, b.life);
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = b.thickness * 2.4;
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        b.pts.forEach((pt, idx) => (idx === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+        ctx.stroke();
+
+        ctx.strokeStyle = b.coreColor;
+        ctx.lineWidth = b.thickness * 0.9;
+        ctx.shadowBlur = 6;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. Moving energy orbs (Hadouken / Patronus / Fireball)
+      for (let i = this.orbs.length - 1; i >= 0; i--) {
+        const o = this.orbs[i];
+        o.t += o.speed;
+        if (o.t >= 1) {
+          this.orbs.splice(i, 1);
+          continue;
+        }
+        o.x = o.startX + (o.endX - o.startX) * o.t;
+        const dir = o.endX > o.startX ? 1 : -1;
+
+        // Trailing sparks
+        if (Math.random() > 0.25) {
+          this.particles.push({
+            x: o.x - dir * o.radius * 0.6,
+            y: o.y + (Math.random() - 0.5) * o.radius,
+            vx: -dir * (1.5 + Math.random() * 2),
+            vy: (Math.random() - 0.5) * 1.8,
+            r: 2 + Math.random() * 2.5,
+            color: o.color,
+            life: 0.85,
+            decay: 0.055,
+            gravity: 0,
+            star: o.isSuper
+          });
+        }
+
+        ctx.save();
+        // Glowing tail
+        const grad = ctx.createLinearGradient(o.x - dir * (o.isSuper ? 78 : 42), o.y, o.x + dir * o.radius, o.y);
+        grad.addColorStop(0, 'rgba(255,255,255,0)');
+        grad.addColorStop(0.65, o.color);
+        grad.addColorStop(1, o.coreColor);
+        ctx.fillStyle = grad;
+        ctx.shadowColor = o.color;
+        ctx.shadowBlur = o.isSuper ? 26 : 16;
+        ctx.beginPath();
+        ctx.ellipse(o.x - dir * (o.isSuper ? 18 : 10), o.y, o.isSuper ? 44 : 24, o.radius * 0.9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bright core
+        ctx.fillStyle = o.coreColor;
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, o.radius * 0.58, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 5. Particles
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.vx *= 0.96;
+        p.life -= p.decay;
+        if (p.life <= 0) {
+          this.particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 8;
+        if (p.star) {
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.life * 4);
+          ctx.fillRect(-p.r, -p.r * 0.35, p.r * 2, p.r * 0.7);
+          ctx.fillRect(-p.r * 0.35, -p.r, p.r * 0.7, p.r * 2);
+        } else {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
     }
+  };
+
+  // =========================================================================
+  // 3. PŘEDNAČÍTÁNÍ OBRÁZKŮ A VYKRESLENÍ SCÉNY
+  // =========================================================================
+
+  const preloadedSet = new Set();
+  function preloadGameAssets(gameId) {
+    const cfg = GAME_CONFIGS[gameId];
+    if (!cfg) return;
+    const urls = [];
+    if (cfg.backgroundImage) urls.push(cfg.backgroundImage);
+    Object.values(cfg.playerSprites || {}).forEach(u => urls.push(u));
+    (cfg.opponents || []).forEach(o => { if (o.sprite) urls.push(o.sprite); });
+    urls.forEach(url => {
+      if (!preloadedSet.has(url)) {
+        preloadedSet.add(url);
+        const im = new Image();
+        im.src = url;
+      }
+    });
   }
 
   function renderStageBackground(gameType) {
     const bg = document.getElementById('battle-bg-layer');
     if (!bg) return;
-    if (gameType === 'wizard') {
+    const cfg = GAME_CONFIGS[gameType];
+
+    if (cfg && cfg.backgroundImage) {
+      bg.innerHTML = `
+        <img src="${cfg.backgroundImage}" alt="" class="stage-bg-img${cfg.pixelArt ? ' is-pixel-art' : ''}">
+        <div class="stage-bg-vignette"></div>
+      `;
+    } else {
+      // Wizard Fighter 2D Cartoon hradní síň (vrstvená ilustrovaná scéna)
       bg.innerHTML = `
         <div class="wizard-stars"></div>
         <div class="wizard-moon"></div>
+        <div class="wizard-castle-pillars"></div>
         <div class="wizard-arches"></div>
         <div class="wizard-candle c1">🕯️</div>
         <div class="wizard-candle c2">🕯️</div>
@@ -328,23 +560,25 @@
         <div class="wizard-dust d2">✨</div>
         <div class="wizard-dust d3">✦</div>
       `;
-    } else {
-      bg.innerHTML = `
-        <div class="fighter-sun"></div>
-        <div class="fighter-skyline"></div>
-        <div class="fighter-spotlight left"></div>
-        <div class="fighter-spotlight right"></div>
-        <div class="fighter-grid-lines"></div>
-      `;
+    }
+  }
+
+  function setPlayerPose(poseKey) {
+    const cfg = GAME_CONFIGS[arenaState.selectedGame];
+    const imgEl = document.getElementById('battle-player-sprite');
+    if (!cfg || !imgEl) return;
+    const src = cfg.playerSprites[poseKey] || cfg.playerSprites.idle;
+    if (src && imgEl.getAttribute('src') !== src) {
+      imgEl.setAttribute('src', src);
     }
   }
 
   // =========================================================================
-  // STAV MINIHRY
+  // 4. STAV MINIHRY
   // =========================================================================
 
   const arenaState = {
-    selectedGame: 'fighter', // 'fighter' | 'wizard'
+    selectedGame: 'fighter',
     selectedOpponentIdx: 0,
     selectedChapterId: 'all',
     mode: 'cz-en',
@@ -359,9 +593,10 @@
     opponent: null,
     combo: 0,
     maxCombo: 0,
-    specialCharge: 0, // 0..3
+    specialCharge: 0,
     correctCount: 0,
     totalAnswered: 0,
+    lastMoveIdx: -1,
     wordPool: [],
     allWordsPool: [],
     poolCursor: 0,
@@ -399,13 +634,14 @@
   }
 
   // =========================================================================
-  // LOBBY (VÝBĚR MINIHRY)
+  // 5. LOBBY (VÝBĚR MINIHRY)
   // =========================================================================
 
   function renderOpponentsGrid() {
     const grid = document.getElementById('arena-opponent-grid');
     if (!grid) return;
-    const list = OPPONENTS[arenaState.selectedGame] || OPPONENTS.fighter;
+    const cfg = GAME_CONFIGS[arenaState.selectedGame] || GAME_CONFIGS.fighter;
+    const list = cfg.opponents;
     if (arenaState.selectedOpponentIdx >= list.length) {
       arenaState.selectedOpponentIdx = 0;
     }
@@ -416,7 +652,7 @@
       btn.type = 'button';
       btn.className = `opponent-card${idx === arenaState.selectedOpponentIdx ? ' active' : ''}`;
       btn.innerHTML = `
-        <span class="opponent-emoji">${opp.emoji}</span>
+        <img src="${opp.sprite}" alt="${escapeHtml(opp.name)}" class="opponent-thumb${cfg.pixelArt ? ' is-pixel-art' : ''}">
         <strong class="opponent-name">${escapeHtml(opp.name)}</strong>
         <small class="opponent-tier">${escapeHtml(opp.tier)}</small>
       `;
@@ -466,6 +702,9 @@
 
   function renderLobby() {
     updateHeaderStats();
+    preloadGameAssets('fighter');
+    preloadGameAssets('wizard');
+
     const energy = typeof state.data.energy === 'number' ? state.data.energy : 0;
     const pct = Math.max(0, Math.min(100, Math.round((energy / MAX_ENERGY) * 100)));
 
@@ -519,7 +758,7 @@
   }
 
   // =========================================================================
-  // SPUŠTĚNÍ A PRŮBĚH SOUBOJE
+  // 6. SPUŠTĚNÍ A PRŮBĚH SOUBOJE
   // =========================================================================
 
   function startBattle() {
@@ -534,8 +773,8 @@
       return;
     }
 
-    const oppList = OPPONENTS[arenaState.selectedGame] || OPPONENTS.fighter;
-    const opponent = oppList[arenaState.selectedOpponentIdx] || oppList[0];
+    const cfg = GAME_CONFIGS[arenaState.selectedGame] || GAME_CONFIGS.fighter;
+    const opponent = cfg.opponents[arenaState.selectedOpponentIdx] || cfg.opponents[0];
 
     arenaState.active = true;
     arenaState.locked = false;
@@ -550,39 +789,49 @@
     arenaState.specialCharge = 0;
     arenaState.correctCount = 0;
     arenaState.totalAnswered = 0;
+    arenaState.lastMoveIdx = -1;
     arenaState.allWordsPool = allWords;
     arenaState.wordPool = shuffleArray(sourceWords);
     arenaState.poolCursor = 0;
 
     const shell = document.getElementById('arena-battle-shell');
     if (shell) {
-      shell.classList.toggle('theme-fighter', arenaState.selectedGame === 'fighter');
-      shell.classList.toggle('theme-wizard', arenaState.selectedGame === 'wizard');
+      shell.classList.toggle('theme-fighter', cfg.id === 'fighter');
+      shell.classList.toggle('theme-wizard', cfg.id === 'wizard');
     }
 
-    const isWizard = arenaState.selectedGame === 'wizard';
-    document.getElementById('battle-stage-title').textContent = isWizard
-      ? '🪄 WIZARD FIGHTER'
-      : '🥊 STREET FIGHTER';
-    document.getElementById('hud-player-name').textContent = isWizard ? 'WIZARD' : 'FIGHTER';
+    document.getElementById('battle-stage-title').textContent = cfg.title;
+    document.getElementById('hud-player-name').textContent = cfg.playerName;
     document.getElementById('hud-enemy-name').textContent = opponent.name.toUpperCase();
     document.getElementById('hud-enemy-tier').textContent = opponent.tier;
-    document.getElementById('hud-vs-badge').textContent = isWizard ? '🪄' : 'VS';
-    document.getElementById('special-bar-label').textContent = isWizard ? 'PATRONUS' : 'HADOUKEN';
+    document.getElementById('hud-vs-badge').textContent = cfg.vsBadge;
+    document.getElementById('special-bar-label').textContent = cfg.specialLabel;
 
-    renderStageBackground(arenaState.selectedGame);
+    renderStageBackground(cfg.id);
+
     const playerActor = document.getElementById('battle-player-actor');
     const enemyActor = document.getElementById('battle-enemy-actor');
     playerActor.className = 'battle-actor actor-player';
     enemyActor.className = 'battle-actor actor-enemy';
-    playerActor.innerHTML = getPlayerSvg(arenaState.selectedGame);
-    enemyActor.innerHTML = getEnemySvg(opponent.id);
+
+    const pxCls = cfg.pixelArt ? ' is-pixel-art' : '';
+    playerActor.innerHTML = `
+      <div class="actor-ground-shadow"></div>
+      <div class="actor-aura-glow"></div>
+      <img id="battle-player-sprite" src="${cfg.playerSprites.idle}" alt="${cfg.playerName}" class="actor-sprite-img${pxCls}">
+    `;
+    enemyActor.innerHTML = `
+      <div class="actor-ground-shadow"></div>
+      <img id="battle-enemy-sprite" src="${opponent.sprite}" alt="${escapeHtml(opponent.name)}" class="actor-sprite-img${pxCls}">
+    `;
 
     document.getElementById('battle-result-overlay').classList.add('hidden');
     document.getElementById('battle-vfx-layer').innerHTML = '';
 
     updateBattleHud();
     showView('view-arena-battle');
+    BattleVfxCanvas.init();
+    BattleVfxCanvas.clear();
     SoundSystem.playFlip();
     loadNextQuestion();
   }
@@ -660,13 +909,7 @@
       ...distractors.map(t => ({ text: t, isCorrect: false }))
     ]);
 
-    return {
-      word,
-      dir,
-      promptText,
-      correctText,
-      options
-    };
+    return { word, dir, promptText, correctText, options };
   }
 
   function loadNextQuestion() {
@@ -682,9 +925,6 @@
 
     dirBadge.textContent = q.dir === 'cz-en' ? '🇨🇿 ➔ 🇬🇧 Anglicky' : '🇬🇧 ➔ 🇨🇿 Česky';
     promptEl.textContent = q.promptText;
-
-    // U EN->CZ je tlačítko výslovnosti viditelné hned; u CZ->EN se ukáže po odpovědi
-    // (a navíc má každá anglická možnost vlastní malou ikonku 🔊!)
     audioBtn.classList.toggle('hidden', q.dir !== 'en-cz');
 
     const letters = ['A', 'B', 'C', 'D'];
@@ -719,7 +959,7 @@
   }
 
   // =========================================================================
-  // VIZUÁLNÍ EFEKTY (ČÁSTICE, PAPRSKY, ZÁBLESKY, KOMBO)
+  // 7. VIZUÁLNÍ EFEKTY A CHOREOGRAFIE ÚTOKŮ
   // =========================================================================
 
   function spawnVfx(text, type, side) {
@@ -730,50 +970,7 @@
     el.className = `vfx-float vfx-${type} vfx-side-${side}`;
     el.textContent = text;
     layer.appendChild(el);
-
     setTimeout(() => el.remove(), 950);
-  }
-
-  function spawnParticles(side, colors, count = 14) {
-    const layer = document.getElementById('battle-vfx-layer');
-    if (!layer) return;
-
-    const originX = side === 'enemy' ? 76 : 24;
-    const originY = 52;
-
-    for (let i = 0; i < count; i++) {
-      const p = document.createElement('div');
-      p.className = 'vfx-particle';
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.45;
-      const dist = 24 + Math.random() * 54;
-      const dx = Math.round(Math.cos(angle) * dist);
-      const dy = Math.round(Math.sin(angle) * dist);
-      const size = 5 + Math.random() * 6;
-      const color = colors[i % colors.length];
-
-      p.style.left = `${originX}%`;
-      p.style.top = `${originY}%`;
-      p.style.width = `${size}px`;
-      p.style.height = `${size}px`;
-      p.style.backgroundColor = color;
-      p.style.boxShadow = `0 0 8px ${color}`;
-      p.style.setProperty('--dx', `${dx}px`);
-      p.style.setProperty('--dy', `${dy}px`);
-
-      layer.appendChild(p);
-      setTimeout(() => p.remove(), 580);
-    }
-  }
-
-  function spawnImpactStar(side, isWizard, isSuper) {
-    const layer = document.getElementById('battle-vfx-layer');
-    if (!layer) return;
-
-    const star = document.createElement('div');
-    star.className = `vfx-impact-star vfx-impact-${side}${isSuper ? ' is-super' : ''}${isWizard ? ' is-wizard' : ''}`;
-    star.textContent = isWizard ? (isSuper ? '✦' : '✴') : '💥';
-    layer.appendChild(star);
-    setTimeout(() => star.remove(), 480);
   }
 
   function triggerStageFlash(flashClass) {
@@ -782,37 +979,7 @@
     flash.className = 'battle-flash-layer';
     void flash.offsetWidth;
     flash.classList.add(flashClass);
-    setTimeout(() => {
-      flash.className = 'battle-flash-layer';
-    }, 360);
-  }
-
-  function fireBeam(beamClass, fromEnemy = false) {
-    const beam = document.getElementById('battle-beam');
-    if (!beam) return;
-    beam.className = `battle-beam ${beamClass}${fromEnemy ? ' beam-from-enemy' : ''}`;
-    setTimeout(() => {
-      beam.className = 'battle-beam hidden';
-    }, 460);
-  }
-
-  function fireProjectile(symbol, isSuper, isWizard, fromEnemy = false) {
-    const proj = document.getElementById('battle-projectile');
-    if (!proj) return;
-    proj.className = 'battle-projectile';
-    proj.textContent = symbol;
-
-    if (fromEnemy) {
-      proj.classList.add('proj-enemy');
-    } else if (isWizard) {
-      proj.classList.add(isSuper ? 'proj-wizard-super' : 'proj-wizard');
-    } else {
-      proj.classList.add(isSuper ? 'proj-fighter-super' : 'proj-fighter');
-    }
-
-    setTimeout(() => {
-      proj.className = 'battle-projectile hidden';
-    }, 520);
+    setTimeout(() => { flash.className = 'battle-flash-layer'; }, 360);
   }
 
   function triggerStageShake(strong = false) {
@@ -826,12 +993,23 @@
     }, 420);
   }
 
+  const ALL_ACTOR_ANIMS = [
+    'anim-sf-double-jab', 'anim-sf-uppercut', 'anim-sf-roundhouse',
+    'anim-sf-flying-kick', 'anim-sf-somersault', 'anim-sf-tornado-combo',
+    'anim-wiz-cast', 'anim-wiz-leap', 'anim-super', 'anim-enemy-attack', 'anim-hurt'
+  ];
+
   function resetActorAnims(actor) {
-    actor.classList.remove(
-      'anim-sf-punch', 'anim-sf-kick', 'anim-sf-spin',
-      'anim-wiz-cast', 'anim-wiz-leap',
-      'anim-super', 'anim-enemy-attack', 'anim-hurt'
-    );
+    actor.classList.remove(...ALL_ACTOR_ANIMS);
+  }
+
+  function pickNonRepeatingMove(pool) {
+    let idx = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && idx === arenaState.lastMoveIdx) {
+      idx = (idx + 1) % pool.length;
+    }
+    arenaState.lastMoveIdx = idx;
+    return pool[idx];
   }
 
   function handleAnswer(optionIdx) {
@@ -843,7 +1021,6 @@
     const buttons = document.querySelectorAll('#battle-options-grid .battle-option-btn');
     const isWizard = arenaState.selectedGame === 'wizard';
 
-    // Po odpovědi ukážeme hlavní tlačítko Přehrát i v režimu CZ->EN
     const audioBtn = document.getElementById('battle-audio-btn');
     if (audioBtn) audioBtn.classList.remove('hidden');
 
@@ -853,80 +1030,156 @@
     const enemyActor = document.getElementById('battle-enemy-actor');
 
     if (chosen && chosen.isCorrect) {
-      // SPRÁVNÁ ODPOVĚĎ -> HRÁČ ÚTOČÍ
       arenaState.correctCount += 1;
       arenaState.combo += 1;
-      if (arenaState.combo > arenaState.maxCombo) {
-        arenaState.maxCombo = arenaState.combo;
-      }
+      if (arenaState.combo > arenaState.maxCombo) arenaState.maxCombo = arenaState.combo;
       arenaState.specialCharge += 1;
 
       if (buttons[optionIdx]) buttons[optionIdx].classList.add('is-correct');
 
       const isSuper = arenaState.specialCharge >= 3;
-      const damage = isSuper
-        ? 36
-        : Math.min(28, 20 + (arenaState.combo - 1) * 2);
-
-      const movePool = isWizard ? WIZARD_SPELLS : FIGHTER_MOVES;
-      const move = movePool[Math.floor(Math.random() * movePool.length)];
+      const damage = isSuper ? 36 : Math.min(28, 20 + (arenaState.combo - 1) * 2);
 
       if (isSuper) {
         arenaState.specialCharge = 0;
         if (isWizard) SoundSystem.playSuperSpell();
         else SoundSystem.playSuperHit();
-      } else {
-        if (isWizard) SoundSystem.playSpell();
-        else SoundSystem.playPunch();
-      }
 
-      // Animace útoku hráče
-      resetActorAnims(playerActor);
-      void playerActor.offsetWidth;
-      playerActor.classList.add(isSuper ? 'anim-super' : move.anim);
+        resetActorAnims(playerActor);
+        void playerActor.offsetWidth;
+        if (!isWizard) setPlayerPose('punch');
+        playerActor.classList.add('anim-super');
 
-      if (isSuper) {
-        fireBeam(isWizard ? 'beam-patronus' : 'beam-hadouken', false);
-        fireProjectile(isWizard ? '🦌✨' : '🔵⚡', true, isWizard, false);
-        triggerStageFlash(isWizard ? 'flash-patronus' : 'flash-super');
-      } else {
-        if (move.beam) {
-          fireBeam(move.beamClass, false);
+        if (isWizard) {
+          BattleVfxCanvas.spawnOrb(false, '#38BDF8', '#FFFFFF', 22, true);
+          BattleVfxCanvas.spawnLightning(false, '#BAE6FD', '#FFFFFF', 4.5);
+          triggerStageFlash('flash-patronus');
+        } else {
+          BattleVfxCanvas.spawnOrb(false, '#38BDF8', '#FEF08A', 22, true);
+          triggerStageFlash('flash-super');
         }
-        fireProjectile(move.proj, false, isWizard, false);
+
+        setTimeout(() => {
+          arenaState.enemyHp = Math.max(0, arenaState.enemyHp - damage);
+          resetActorAnims(enemyActor);
+          void enemyActor.offsetWidth;
+          enemyActor.classList.add('anim-hurt');
+          triggerStageShake(true);
+
+          const superColors = isWizard
+            ? ['#E0F2FE', '#38BDF8', '#C084FC', '#FFFFFF']
+            : ['#38BDF8', '#FDE047', '#F97316', '#FFFFFF'];
+          BattleVfxCanvas.spawnShockwave(0.76, 0.52, superColors[0], 72);
+          BattleVfxCanvas.spawnSparks(0.76, 0.50, superColors, 42, 1.35);
+
+          spawnVfx(isWizard ? '✨ EXPECTO PATRONUM!' : '⚡ HADOUKEN SUPER!', 'super', 'center');
+          spawnVfx(`-${damage} HP`, 'super-dmg', 'enemy');
+          updateBattleHud();
+        }, 220);
+      } else if (isWizard) {
+        // WIZARD NORMAL SPELL
+        const spell = pickNonRepeatingMove(WIZARD_SPELLS);
+        SoundSystem.playSpell();
+
+        resetActorAnims(playerActor);
+        void playerActor.offsetWidth;
+        playerActor.classList.add(spell.anim);
+
+        if (spell.vfx === 'lightning') {
+          BattleVfxCanvas.spawnLightning(false, spell.colors[0], '#FFFFFF', 3.8);
+        } else if (spell.vfx === 'fireball') {
+          BattleVfxCanvas.spawnOrb(false, '#F97316', '#FEF08A', 16, false);
+        } else if (spell.vfx === 'starburst') {
+          BattleVfxCanvas.spawnLightning(false, '#FDE047', '#FFFFFF', 3.5);
+          triggerStageFlash('flash-super');
+        } else {
+          BattleVfxCanvas.spawnOrb(false, spell.colors[0], '#FFFFFF', 15, false);
+        }
+
+        setTimeout(() => {
+          arenaState.enemyHp = Math.max(0, arenaState.enemyHp - damage);
+          resetActorAnims(enemyActor);
+          void enemyActor.offsetWidth;
+          enemyActor.classList.add('anim-hurt');
+          triggerStageShake(false);
+
+          BattleVfxCanvas.spawnShockwave(0.76, 0.50, spell.colors[0], 50);
+          BattleVfxCanvas.spawnSparks(0.76, 0.50, spell.colors, 24, 1.05);
+
+          spawnVfx(spell.name, 'callout', 'center');
+          spawnVfx(`-${damage} HP`, 'dmg', 'enemy');
+          updateBattleHud();
+        }, 180);
+      } else {
+        // STREET FIGHTER NORMAL MOVE (kopy, údery, salta, komba!)
+        const move = pickNonRepeatingMove(FIGHTER_MOVES);
+        SoundSystem.playPunch();
+
+        resetActorAnims(playerActor);
+        void playerActor.offsetWidth;
+        setPlayerPose(move.pose);
+        playerActor.classList.add(move.anim);
+
+        if (move.secondPose) {
+          setTimeout(() => setPlayerPose(move.secondPose), 220);
+        }
+
+        const hit1Time = move.doubleHit ? 150 : 190;
+        setTimeout(() => {
+          if (move.vfx === 'uppercut') {
+            BattleVfxCanvas.spawnSlashArc(0.72, 0.48, '#F97316', true);
+          } else if (move.vfx === 'kick-arc') {
+            BattleVfxCanvas.spawnSlashArc(0.72, 0.46, '#38BDF8', false);
+          } else if (move.vfx === 'shockwave') {
+            BattleVfxCanvas.spawnShockwave(0.75, 0.54, '#FDE047', 60);
+          } else {
+            BattleVfxCanvas.spawnSlashArc(0.73, 0.48, '#FDE047', false);
+          }
+
+          BattleVfxCanvas.spawnSparks(0.75, 0.48, move.colors, 22, 1.05);
+          resetActorAnims(enemyActor);
+          void enemyActor.offsetWidth;
+          enemyActor.classList.add('anim-hurt');
+          triggerStageShake(false);
+
+          if (!move.doubleHit) {
+            arenaState.enemyHp = Math.max(0, arenaState.enemyHp - damage);
+            spawnVfx(move.name, 'callout', 'center');
+            spawnVfx(`-${damage} HP`, 'dmg', 'enemy');
+            updateBattleHud();
+          } else {
+            const half1 = Math.floor(damage / 2);
+            arenaState.enemyHp = Math.max(0, arenaState.enemyHp - half1);
+            spawnVfx(`-${half1}`, 'dmg', 'enemy');
+            updateBattleHud();
+          }
+        }, hit1Time);
+
+        if (move.doubleHit) {
+          setTimeout(() => {
+            SoundSystem.playPunch();
+            const half2 = damage - Math.floor(damage / 2);
+            arenaState.enemyHp = Math.max(0, arenaState.enemyHp - half2);
+            BattleVfxCanvas.spawnShockwave(0.76, 0.46, '#FDE047', 48);
+            BattleVfxCanvas.spawnSparks(0.76, 0.46, move.colors, 24, 1.15);
+            triggerStageShake(true);
+            spawnVfx(move.name, 'callout', 'center');
+            spawnVfx(`-${half2} HP`, 'super-dmg', 'enemy');
+            updateBattleHud();
+          }, 340);
+        }
       }
-
-      setTimeout(() => {
-        arenaState.enemyHp = Math.max(0, arenaState.enemyHp - damage);
-        resetActorAnims(enemyActor);
-        void enemyActor.offsetWidth;
-        enemyActor.classList.add('anim-hurt');
-        triggerStageShake(isSuper);
-
-        const particleColors = isSuper
-          ? (isWizard ? ['#E0F2FE', '#38BDF8', '#FFFFFF', '#C084FC'] : ['#38BDF8', '#FDE047', '#F97316', '#FFFFFF'])
-          : move.colors;
-        spawnParticles('enemy', particleColors, isSuper ? 22 : 14);
-        spawnImpactStar('enemy', isWizard, isSuper);
-
-        const callout = isSuper
-          ? (isWizard ? '✨ EXPECTO PATRONUM!' : '⚡ HADOUKEN SUPER!')
-          : move.callout;
-
-        spawnVfx(callout, isSuper ? 'super' : 'callout', 'center');
-        spawnVfx(`-${damage} HP`, isSuper ? 'super-dmg' : 'dmg', 'enemy');
-        updateBattleHud();
-      }, 170);
 
       setTimeout(() => {
         resetActorAnims(playerActor);
         resetActorAnims(enemyActor);
+        setPlayerPose('idle');
         if (arenaState.enemyHp <= 0) {
           finishBattle(true);
         } else {
           loadNextQuestion();
         }
-      }, 920);
+      }, 940);
     } else {
       // ŠPATNÁ ODPOVĚĎ -> SOUPEŘ ÚTOČÍ
       arenaState.combo = 0;
@@ -934,9 +1187,7 @@
 
       if (buttons[optionIdx]) buttons[optionIdx].classList.add('is-wrong');
       q.options.forEach((opt, i) => {
-        if (opt.isCorrect && buttons[i]) {
-          buttons[i].classList.add('is-reveal');
-        }
+        if (opt.isCorrect && buttons[i]) buttons[i].classList.add('is-reveal');
       });
 
       SoundSystem.playEnemyHit();
@@ -946,10 +1197,14 @@
       enemyActor.classList.add('anim-enemy-attack');
 
       const opp = arenaState.opponent;
-      if (opp && opp.attackBeam) {
-        fireBeam('beam-enemy', true);
+      const eColor = opp ? opp.attackColor : '#EF4444';
+      if (opp && opp.attackStyle === 'lightning') {
+        BattleVfxCanvas.spawnLightning(true, eColor, '#FFFFFF', 3.5);
+      } else if (opp && (opp.attackStyle === 'fireball' || opp.attackStyle === 'orb')) {
+        BattleVfxCanvas.spawnOrb(true, eColor, '#FEF08A', 15, false);
+      } else {
+        BattleVfxCanvas.spawnSlashArc(0.28, 0.50, eColor, false);
       }
-      fireProjectile(opp ? opp.attackProj : '💥', false, isWizard, true);
 
       setTimeout(() => {
         arenaState.playerHp = Math.max(0, arenaState.playerHp - arenaState.enemyDamage);
@@ -959,9 +1214,8 @@
         triggerStageShake(false);
         triggerStageFlash('flash-damage');
 
-        const enemyColor = opp ? opp.attackColor : '#EF4444';
-        spawnParticles('player', [enemyColor, '#FCA5A5', '#FFFFFF'], 14);
-        spawnImpactStar('player', isWizard, false);
+        BattleVfxCanvas.spawnShockwave(0.25, 0.50, eColor, 46);
+        BattleVfxCanvas.spawnSparks(0.25, 0.50, [eColor, '#FCA5A5', '#FFFFFF'], 20, 1);
 
         spawnVfx(`-${arenaState.enemyDamage} HP`, 'player-dmg', 'player');
         updateBattleHud();
@@ -1014,14 +1268,10 @@
     const accuracy = arenaState.totalAnswered > 0
       ? Math.round((arenaState.correctCount / arenaState.totalAnswered) * 100)
       : 0;
-    const isWizard = arenaState.selectedGame === 'wizard';
+    const cfg = GAME_CONFIGS[arenaState.selectedGame] || GAME_CONFIGS.fighter;
 
-    document.getElementById('battle-result-icon').textContent = isVictory
-      ? (isWizard ? '🪄🏆' : '🥊🏆')
-      : '🛡️';
-    document.getElementById('battle-result-title').textContent = isVictory
-      ? (isWizard ? 'WIZARD VICTORY!' : 'K.O. — VÍTĚZSTVÍ!')
-      : 'SOUPEŘ TENTOKRÁT VYHRÁL';
+    document.getElementById('battle-result-icon').textContent = isVictory ? cfg.victoryIcon : '🛡️';
+    document.getElementById('battle-result-title').textContent = isVictory ? cfg.victoryTitle : 'SOUPEŘ TENTOKRÁT VYHRÁL';
     document.getElementById('battle-result-subtitle').textContent = isVictory
       ? `Porazil/a jsi soupeře ${arenaState.opponent.name}!`
       : 'Nevadí! Procvič si slovíčka a zkus odvetu.';
@@ -1041,16 +1291,13 @@
   }
 
   // =========================================================================
-  // EVENT LISTENERS
+  // 8. EVENT LISTENERS
   // =========================================================================
 
   document.addEventListener('DOMContentLoaded', () => {
-    const openArenaIds = ['btn-open-arena', 'btn-dashboard-arena', 'btn-summary-arena'];
-    openArenaIds.forEach(id => {
+    ['btn-open-arena', 'btn-dashboard-arena', 'btn-summary-arena'].forEach(id => {
       const btn = document.getElementById(id);
-      if (btn) {
-        btn.addEventListener('click', () => showView('view-arena-lobby'));
-      }
+      if (btn) btn.addEventListener('click', () => showView('view-arena-lobby'));
     });
 
     const btnBack = document.getElementById('btn-arena-back');
@@ -1097,6 +1344,7 @@
       exitBtn.addEventListener('click', () => {
         if (!arenaState.active || confirm('Opravdu chceš ukončit rozehraný souboj?')) {
           arenaState.active = false;
+          BattleVfxCanvas.clear();
           showView('view-arena-lobby');
         }
       });
@@ -1106,16 +1354,27 @@
     if (rematchBtn) rematchBtn.addEventListener('click', startBattle);
 
     const toLobbyBtn = document.getElementById('btn-battle-to-lobby');
-    if (toLobbyBtn) toLobbyBtn.addEventListener('click', () => showView('view-arena-lobby'));
+    if (toLobbyBtn) toLobbyBtn.addEventListener('click', () => {
+      BattleVfxCanvas.clear();
+      showView('view-arena-lobby');
+    });
 
     const toDashBtn = document.getElementById('btn-battle-to-dashboard');
-    if (toDashBtn) toDashBtn.addEventListener('click', () => showView('view-dashboard'));
+    if (toDashBtn) toDashBtn.addEventListener('click', () => {
+      BattleVfxCanvas.clear();
+      showView('view-dashboard');
+    });
 
     document.addEventListener('keydown', (e) => {
       if (state.activeView !== 'view-arena-battle' || !arenaState.active || arenaState.locked) return;
       if (e.key >= '1' && e.key <= '4') {
-        const idx = parseInt(e.key, 10) - 1;
-        handleAnswer(idx);
+        handleAnswer(parseInt(e.key, 10) - 1);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      if (state.activeView === 'view-arena-battle') {
+        BattleVfxCanvas.resize();
       }
     });
   });
