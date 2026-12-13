@@ -29,9 +29,9 @@
         {
           id: 'ninja',
           name: 'Stínový Ninja',
-          tier: 'Lehký • 100 HP',
-          hp: 100,
-          enemyDamage: 18,
+          tier: 'Lehký • 120 HP',
+          hp: 120,
+          enemyDamage: 14,
           emoji: '🥷',
           sprite: 'assets/fighter/enemy_ninja.png',
           attackStyle: 'slash',
@@ -40,9 +40,9 @@
         {
           id: 'cyber',
           name: 'Kyber Robo',
-          tier: 'Střední • 140 HP',
-          hp: 140,
-          enemyDamage: 22,
+          tier: 'Střední • 180 HP',
+          hp: 180,
+          enemyDamage: 17,
           emoji: '🤖',
           sprite: 'assets/fighter/enemy_cyber.png',
           attackStyle: 'lightning',
@@ -51,9 +51,9 @@
         {
           id: 'dragon',
           name: 'Dračí Šampion',
-          tier: 'Boss • 180 HP',
-          hp: 180,
-          enemyDamage: 25,
+          tier: 'Boss • 240 HP',
+          hp: 240,
+          enemyDamage: 20,
           emoji: '🐉',
           sprite: 'assets/fighter/enemy_dragon.png',
           attackStyle: 'fireball',
@@ -80,9 +80,9 @@
         {
           id: 'pixie',
           name: 'Zlobivý Skřítek',
-          tier: 'Lehký • 100 HP',
-          hp: 100,
-          enemyDamage: 18,
+          tier: 'Lehký • 120 HP',
+          hp: 120,
+          enemyDamage: 14,
           emoji: '🧚',
           sprite: 'assets/wizard/enemy_pixie.png',
           attackStyle: 'lightning',
@@ -91,9 +91,9 @@
         {
           id: 'wraith',
           name: 'Stínový Přízrak',
-          tier: 'Střední • 140 HP',
-          hp: 140,
-          enemyDamage: 22,
+          tier: 'Střední • 180 HP',
+          hp: 180,
+          enemyDamage: 17,
           emoji: '👻',
           sprite: 'assets/wizard/enemy_wraith.png',
           attackStyle: 'orb',
@@ -102,9 +102,9 @@
         {
           id: 'darkdragon',
           name: 'Temný Bazilišek',
-          tier: 'Boss • 180 HP',
-          hp: 180,
-          enemyDamage: 25,
+          tier: 'Boss • 240 HP',
+          hp: 240,
+          enemyDamage: 20,
           emoji: '🐲',
           sprite: 'assets/wizard/enemy_basilisk.png',
           attackStyle: 'fireball',
@@ -1038,7 +1038,7 @@
       if (buttons[optionIdx]) buttons[optionIdx].classList.add('is-correct');
 
       const isSuper = arenaState.specialCharge >= 3;
-      const damage = isSuper ? 36 : Math.min(28, 20 + (arenaState.combo - 1) * 2);
+      const damage = isSuper ? 20 : Math.min(14, 10 + (arenaState.combo - 1));
 
       if (isSuper) {
         arenaState.specialCharge = 0;
