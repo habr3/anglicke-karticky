@@ -913,11 +913,10 @@ function finishPracticeSession() {
   document.getElementById('summary-progress-fill').style.width = `${mastery}%`;
   document.getElementById('summary-mastery-percent').textContent = `${mastery} %`;
 
-  // Přičtení energie do baterky za dokončenou lekci (vždy po násobcích 5)
+  // Přičtení energie do baterky za dokončenou lekci (10 slovíček = 15 ⚡, 20 slovíček = 30 ⚡, po násobcích 5)
   const answeredCount = (p.results.good || 0) + (p.results.medium || 0);
-  const rawScore = (p.results.good || 0) * 3 + (p.results.medium || 0) * 2;
   const rawEarned = answeredCount > 0
-    ? Math.max(5, Math.round(rawScore / 5) * 5)
+    ? Math.max(5, Math.round((answeredCount * 1.5) / 5) * 5)
     : 0;
   const energyRes = state.addEnergy(rawEarned);
 
