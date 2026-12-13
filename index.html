@@ -44,32 +44,11 @@
 
       <!-- VIEW 1: DASHBOARD (SEZNAM KAPITOL) -->
       <section id="view-dashboard" class="view active">
-        <!-- HERO STATS CARD -->
-        <div class="dashboard-hero">
-          <div class="hero-info">
-            <span class="hero-label">Tvoje celkové zvládnutí:</span>
-            <div class="hero-mastery-wrap">
-              <span id="hero-mastery-percent" class="hero-mastery-num">0 %</span>
-              <span id="hero-words-count" class="hero-words-sub">0 slovíček celkem</span>
-            </div>
-            <div class="progress-bar-bg hero-progress-bg">
-              <div id="hero-progress-fill" class="progress-bar-fill" style="width: 0%;"></div>
-            </div>
-          </div>
-          <button id="btn-practice-all" class="btn btn-hero">
-            <span class="btn-icon">🚀</span>
-            <span class="btn-text">
-              <strong>Zkoušet vše</strong>
-              <small>Chytrý mix ze všech kapitol</small>
-            </span>
-          </button>
-        </div>
-
-        <!-- ARENA / ENERGY BANNER -->
+        <!-- ARENA / ENERGY HERO BANNER (1. MÍSTO) -->
         <div id="dashboard-arena-card" class="arena-banner-card">
           <div class="arena-banner-top">
             <div class="arena-banner-info">
-              <div class="arena-banner-title">🎮 Herní aréna &amp; Baterka</div>
+              <div class="arena-banner-title">🎮 Herní aréna</div>
               <div id="dashboard-arena-hint" class="arena-banner-hint">Procvič lekci a nabij energii do minihry!</div>
             </div>
             <div class="arena-energy-pill" id="dashboard-energy-text">0 / 100 ⚡</div>
@@ -85,6 +64,26 @@
             <button id="btn-dashboard-arena" class="btn btn-arena btn-sm" type="button">
               Hrát minihru ⚡
             </button>
+          </div>
+        </div>
+
+        <!-- COMPACT MASTERY & PRACTICE ALL CARD (POTLAČENÝ DRUHÝ PRVEK) -->
+        <div class="dashboard-hero dashboard-hero-compact">
+          <div class="hero-compact-row">
+            <div class="hero-info">
+              <span class="hero-label">Celkové zvládnutí</span>
+              <div class="hero-mastery-wrap">
+                <span id="hero-mastery-percent" class="hero-mastery-num">0 %</span>
+                <span id="hero-words-count" class="hero-words-sub">0 slovíček celkem</span>
+              </div>
+            </div>
+            <button id="btn-practice-all" class="btn btn-practice-subtle">
+              <span>🚀</span>
+              <span>Zkoušet vše</span>
+            </button>
+          </div>
+          <div class="progress-bar-bg hero-progress-bg">
+            <div id="hero-progress-fill" class="progress-bar-fill" style="width: 0%;"></div>
           </div>
         </div>
 

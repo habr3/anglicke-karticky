@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slovicka-v30';
+const CACHE_NAME = 'slovicka-v31';
 const ASSETS = [
   './',
   './index.html',
