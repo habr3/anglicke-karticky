@@ -79,8 +79,8 @@
           </div>
           <div class="arena-banner-footer">
             <div class="arena-mini-badges">
-              <span>🥊 Retro Bojovník</span>
-              <span>🪄 Kouzelná strážkyně</span>
+              <span>🥊 Street Fighter</span>
+              <span>🪄 Wizard Fighter</span>
             </div>
             <button id="btn-dashboard-arena" class="btn btn-arena btn-sm" type="button">
               Hrát minihru ⚡
@@ -377,8 +377,8 @@
               <button type="button" class="game-choice-card game-fighter active" data-game="fighter">
                 <div class="game-choice-art">🥊</div>
                 <div class="game-choice-body">
-                  <strong>Retro Bojovník</strong>
-                  <small>Arkáda ve stylu Tekkena. Správné odpovědi spouští údery a super komba!</small>
+                  <strong>Street Fighter</strong>
+                  <small>Arkáda ve stylu Tekkena &amp; Street Fightera. Správné odpovědi spouští údery, kopy a Hadouken komba!</small>
                   <span class="game-wins-pill" id="wins-fighter-badge">🏆 0 výher</span>
                 </div>
               </button>
@@ -386,8 +386,8 @@
               <button type="button" class="game-choice-card game-wizard" data-game="wizard">
                 <div class="game-choice-art">🪄</div>
                 <div class="game-choice-body">
-                  <strong>Kouzelná strážkyně</strong>
-                  <small>Kouzelnický souboj s hůlkou. Sesílej mocná kouzla proti temným stínům!</small>
+                  <strong>Wizard Fighter</strong>
+                  <small>Kouzelnický souboj s hůlkou. Sesílej mocná kouzla a Patrona proti temným stínům!</small>
                   <span class="game-wins-pill" id="wins-wizard-badge">🏆 0 výher</span>
                 </div>
               </button>
@@ -434,7 +434,7 @@
           <!-- TOP BAR -->
           <div class="battle-top-bar">
             <button id="btn-exit-battle" class="battle-exit-btn" type="button" title="Ukončit souboj">✕ Konec</button>
-            <div id="battle-stage-title" class="battle-stage-title">RETRO ARÉNA</div>
+            <div id="battle-stage-title" class="battle-stage-title">🥊 STREET FIGHTER</div>
             <div id="battle-combo-badge" class="battle-combo-badge hidden">🔥 2x COMBO</div>
           </div>
 
@@ -473,12 +473,14 @@
           <!-- ANIMATED BATTLE STAGE -->
           <div id="battle-stage" class="battle-stage">
             <div id="battle-bg-layer" class="battle-bg-layer"></div>
+            <div id="battle-flash-layer" class="battle-flash-layer"></div>
             <div class="battle-floor"></div>
 
             <div id="battle-player-actor" class="battle-actor actor-player">
               <!-- SVG rendered by minigames.js -->
             </div>
 
+            <div id="battle-beam" class="battle-beam hidden"></div>
             <div id="battle-projectile" class="battle-projectile hidden"></div>
 
             <div id="battle-enemy-actor" class="battle-actor actor-enemy">
@@ -492,8 +494,9 @@
           <div class="battle-quiz-panel">
             <div class="battle-prompt-row">
               <span id="battle-prompt-dir" class="battle-dir-badge">🇨🇿 ➔ 🇬🇧</span>
-              <button id="battle-audio-btn" class="battle-audio-btn hidden" type="button" title="Přehrát anglickou výslovnost">
-                🔊
+              <button id="battle-audio-btn" class="audio-btn battle-audio-btn hidden" type="button" title="Přehrát anglickou výslovnost">
+                <span class="speaker-icon">🔊</span>
+                <span class="audio-btn-label">Přehrát</span>
               </button>
             </div>
             <div id="battle-prompt-word" class="battle-prompt-word">slovo</div>
