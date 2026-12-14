@@ -359,6 +359,10 @@
     orbs: [],
     arcs: [],
     slashes: [],
+    fissures: [],
+    debris: [],
+    beams: [],
+    charges: [],
 
     init() {
       this.canvas = document.getElementById('battle-vfx-canvas');
@@ -392,7 +396,11 @@
           this.bolts.length > 0 ||
           this.orbs.length > 0 ||
           this.arcs.length > 0 ||
-          this.slashes.length > 0
+          this.slashes.length > 0 ||
+          this.fissures.length > 0 ||
+          this.debris.length > 0 ||
+          this.beams.length > 0 ||
+          this.charges.length > 0
         ) {
           this.rafId = requestAnimationFrame(tick);
         } else {
@@ -410,6 +418,10 @@
       this.orbs = [];
       this.arcs = [];
       this.slashes = [];
+      this.fissures = [];
+      this.debris = [];
+      this.beams = [];
+      this.charges = [];
       if (this.rafId) {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
@@ -498,12 +510,84 @@
       this.startLoop();
     },
 
-    spawnCrossSlash(xPct, yPct, color = '#38BDF8') {
+    spawnCrossSlash(xPct, yPct, color = '#38BDF8', len = 48) {
       this.resize();
       const cx = this.width * xPct;
       const cy = this.height * yPct;
-      this.slashes.push({ cx, cy, len: 48, angle: -0.7, color, life: 1 });
-      this.slashes.push({ cx, cy, len: 48, angle: 0.7, color, life: 1 });
+      const offset = (Math.random() - 0.5) * 0.35;
+      this.slashes.push({ cx, cy, len, angle: -0.72 + offset, color, life: 1 });
+      this.slashes.push({ cx, cy, len, angle: 0.72 + offset, color, life: 1 });
+      this.startLoop();
+    },
+
+    // Trhliny v zemi pro Zemětřesení / Krystalovou Novu
+    spawnFissures(color = '#F59E0B', coreColor = '#FEF08A') {
+      this.resize();
+      const baseY = this.height * 0.86;
+      for (let f = 0; f < 3; f++) {
+        const pts = [];
+        const startX = this.width * (0.28 + f * 0.06);
+        const endX = this.width * (0.88 - f * 0.04);
+        const steps = 9;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          pts.push({
+            x: startX + (endX - startX) * t,
+            y: baseY + (Math.random() - 0.5) * (18 + f * 6)
+          });
+        }
+        this.fissures.push({ pts, color, coreColor, progress: 0, life: 1 });
+      }
+      this.startLoop();
+    },
+
+    // Létající kameny / krystaly ze země při Zemětřesení
+    spawnDebris(colors, count = 22) {
+      this.resize();
+      for (let i = 0; i < count; i++) {
+        this.debris.push({
+          x: this.width * (0.34 + Math.random() * 0.52),
+          y: this.height * (0.82 + Math.random() * 0.1),
+          vx: (Math.random() - 0.4) * 4.5,
+          vy: -(4.2 + Math.random() * 5.8),
+          size: 5 + Math.random() * 7,
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 0.35,
+          color: colors[i % colors.length],
+          life: 1
+        });
+      }
+      this.startLoop();
+    },
+
+    // Nabíjející se energetická koule před výstřelem (Hadouken / Patronus)
+    spawnChargeGlow(xPct, yPct, color, coreColor = '#FFFFFF') {
+      this.resize();
+      this.charges.push({
+        x: this.width * xPct,
+        y: this.height * yPct,
+        r: 8,
+        maxR: 34,
+        color,
+        coreColor,
+        life: 1
+      });
+      this.startLoop();
+    },
+
+    // Obří energetický paprsek přes celou arénu (Hadouken / Patronus / Inferno)
+    spawnMegaBeam(color, coreColor = '#FFFFFF', height = 34) {
+      this.resize();
+      this.beams.push({
+        x1: this.width * 0.28,
+        x2: this.width * 0.92,
+        y: this.height * 0.48,
+        height,
+        color,
+        coreColor,
+        progress: 0,
+        life: 1
+      });
       this.startLoop();
     },
 
@@ -667,6 +751,101 @@
           ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
+      }
+
+      // 7. Ground fissures (Zemětřesení / Krystalová nova)
+      for (let i = this.fissures.length - 1; i >= 0; i--) {
+        const f = this.fissures[i];
+        f.progress = Math.min(1, f.progress + 0.14);
+        if (f.progress >= 1) f.life -= 0.024;
+        if (f.life <= 0) { this.fissures.splice(i, 1); continue; }
+        const maxIdx = Math.max(1, Math.floor(f.pts.length * f.progress));
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, f.life);
+        ctx.lineJoin = 'miter';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = f.color;
+        ctx.lineWidth = 8 * f.life;
+        ctx.shadowColor = f.color;
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        for (let j = 0; j < maxIdx; j++) {
+          if (j === 0) ctx.moveTo(f.pts[j].x, f.pts[j].y);
+          else ctx.lineTo(f.pts[j].x, f.pts[j].y);
+        }
+        ctx.stroke();
+        ctx.strokeStyle = f.coreColor;
+        ctx.lineWidth = 3 * f.life;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 8. Flying rock / crystal debris
+      for (let i = this.debris.length - 1; i >= 0; i--) {
+        const d = this.debris[i];
+        d.x += d.vx;
+        d.y += d.vy;
+        d.vy += 0.28;
+        d.rot += d.vrot;
+        d.life -= 0.022;
+        if (d.life <= 0) { this.debris.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, d.life);
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.rot);
+        ctx.fillStyle = d.color;
+        ctx.shadowColor = d.color;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(-d.size * 0.6, -d.size * 0.4);
+        ctx.lineTo(d.size * 0.5, -d.size * 0.6);
+        ctx.lineTo(d.size * 0.7, d.size * 0.4);
+        ctx.lineTo(-d.size * 0.4, d.size * 0.6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 9. Charge glow orb
+      for (let i = this.charges.length - 1; i >= 0; i--) {
+        const c = this.charges[i];
+        c.r += (c.maxR - c.r) * 0.16;
+        c.life -= 0.045;
+        if (c.life <= 0) { this.charges.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, c.life);
+        const grad = ctx.createRadialGradient(c.x, c.y, 2, c.x, c.y, c.r);
+        grad.addColorStop(0, c.coreColor);
+        grad.addColorStop(0.5, c.color);
+        grad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 10. Mega Energy Beam (Hadouken / Patronus / Inferno)
+      for (let i = this.beams.length - 1; i >= 0; i--) {
+        const bm = this.beams[i];
+        bm.progress = Math.min(1, bm.progress + 0.18);
+        if (bm.progress >= 1) bm.life -= 0.032;
+        if (bm.life <= 0) { this.beams.splice(i, 1); continue; }
+        const curX2 = bm.x1 + (bm.x2 - bm.x1) * bm.progress;
+        const h = bm.height * (0.45 + 0.55 * bm.life);
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, bm.life);
+        ctx.shadowColor = bm.color;
+        ctx.shadowBlur = 26;
+        ctx.fillStyle = bm.color;
+        ctx.beginPath();
+        ctx.roundRect(bm.x1, bm.y - h / 2, Math.max(10, curX2 - bm.x1), h, h / 2);
+        ctx.fill();
+        ctx.fillStyle = bm.coreColor;
+        ctx.beginPath();
+        ctx.roundRect(bm.x1, bm.y - h * 0.24, Math.max(8, curX2 - bm.x1), h * 0.48, h * 0.24);
+        ctx.fill();
         ctx.restore();
       }
     }
@@ -1292,74 +1471,161 @@
     const isWizard = arenaState.selectedGame === 'wizard';
     const playerActor = document.getElementById('battle-player-actor');
     const enemyActor = document.getElementById('battle-enemy-actor');
-
-    if (isWizard) SoundSystem.playSuperSpell();
-    else SoundSystem.playSuperHit();
+    const colors = combo.colors || ['#38BDF8', '#FDE047', '#FFFFFF'];
 
     resetActorAnims(playerActor);
     void playerActor.offsetWidth;
     if (combo.pose) setPlayerPose(combo.pose);
-    playerActor.classList.add(combo.anim || 'anim-super');
+    spawnVfx(combo.label + '!', 'super', 'center');
 
-    const colors = combo.colors || ['#38BDF8', '#FDE047', '#FFFFFF'];
-
-    // Různé unikátní Canvas VFX pro jednotlivá Super komba
-    if (combo.vfxType === 'patronus') {
-      BattleVfxCanvas.spawnOrb(false, '#38BDF8', '#FFFFFF', 22, true);
-      BattleVfxCanvas.spawnLightning(false, '#BAE6FD', '#FFFFFF', 4.5);
-      triggerStageFlash('flash-patronus');
-    } else if (combo.vfxType === 'hadouken') {
-      BattleVfxCanvas.spawnOrb(false, colors[0], colors[1], 22, true);
-      triggerStageFlash('flash-super');
-    } else if (combo.vfxType === 'meteor') {
-      triggerStageFlash('flash-super');
-      [0, 120, 240].forEach((d, i) => {
-        setTimeout(() => {
-          if (!arenaState.active) return;
-          BattleVfxCanvas.spawnOrb(false, colors[i % colors.length], '#FFFFFF', 17, true, { x: 0.35 + i * 0.08, y: 0.04 }, { x: 0.68 + i * 0.04, y: 0.56 });
-        }, d);
-      });
-    } else if (combo.vfxType === 'cross-storm') {
-      triggerStageFlash('flash-patronus');
-      [60, 170, 280].forEach((d, i) => {
-        setTimeout(() => {
-          if (!arenaState.active) return;
-          BattleVfxCanvas.spawnCrossSlash(0.70 + (i - 1) * 0.05, 0.44 + (i % 2) * 0.1, colors[i % colors.length]);
-          SoundSystem.playPunch();
-        }, d);
-      });
-    } else if (combo.vfxType === 'sky-storm') {
-      triggerStageFlash('flash-super');
-      [40, 160, 280].forEach((d, i) => {
-        setTimeout(() => {
-          if (!arenaState.active) return;
-          BattleVfxCanvas.spawnSkyLightning(0.66 + i * 0.06, colors[i % colors.length], '#FFFFFF', 4.5);
-        }, d);
-      });
-    } else if (combo.vfxType === 'quake') {
-      triggerStageFlash('flash-super');
+    const applyFinalSuperDamage = (delayMs) => {
       setTimeout(() => {
         if (!arenaState.active) return;
-        BattleVfxCanvas.spawnShockwave(0.50, 0.85, colors[0], 110);
-        BattleVfxCanvas.spawnShockwave(0.72, 0.78, colors[1], 80);
-      }, 180);
+        arenaState.enemyHp = Math.max(0, arenaState.enemyHp - combo.damage);
+        resetActorAnims(enemyActor);
+        void enemyActor.offsetWidth;
+        enemyActor.classList.add('anim-hurt');
+        triggerStageShake(true);
+        BattleVfxCanvas.spawnShockwave(0.73, 0.50, colors[0], 86);
+        BattleVfxCanvas.spawnSparks(0.73, 0.50, colors, 54, 1.45);
+        spawnVfx(`-${combo.damage} HP`, 'super-dmg', 'enemy');
+        updateBattleHud();
+      }, delayMs);
+    };
+
+    // 6 unikátních prodloužených filmových Super komb (~1,45 s)
+    if (combo.vfxType === 'quake') {
+      // 💥 ZEMĚTŘESENÍ / 💎 KRYSTALOVÁ NOVA: vysoký skok -> tvrdý dopad -> trhliny v zemi + létající kameny + 3 vlny!
+      playerActor.classList.add('anim-super-leap-slam');
+      BattleVfxCanvas.spawnChargeGlow(0.30, 0.70, colors[0], '#FFFFFF');
+      SoundSystem.playKick();
+
+      setTimeout(() => {
+        if (!arenaState.active) return;
+        SoundSystem.playSuperHit();
+        triggerStageRumble();
+        triggerStageFlash('flash-super');
+        BattleVfxCanvas.spawnFissures(colors[0], colors[1]);
+        BattleVfxCanvas.spawnDebris([colors[0], colors[1], '#475569', '#FFFFFF'], 24);
+        BattleVfxCanvas.spawnShockwave(0.45, 0.86, colors[0], 115);
+      }, 320);
+
+      setTimeout(() => {
+        if (!arenaState.active) return;
+        SoundSystem.playEnemyHit();
+        BattleVfxCanvas.spawnShockwave(0.65, 0.84, colors[1], 95);
+        BattleVfxCanvas.spawnDebris([colors[0], colors[2], '#64748B'], 14);
+      }, 580);
+
+      applyFinalSuperDamage(740);
+    } else if (combo.vfxType === 'hadouken') {
+      // ⚡ HADOUKEN / 🔥 INFERNO VLNA: nabíjení koule -> obří energetický paprsek přes celou arénu!
+      playerActor.classList.add('anim-super');
+      BattleVfxCanvas.spawnChargeGlow(0.32, 0.50, colors[0], colors[1]);
+      SoundSystem.playSpell();
+
+      setTimeout(() => {
+        if (!arenaState.active) return;
+        SoundSystem.playSuperHit();
+        triggerStageFlash('flash-super');
+        BattleVfxCanvas.spawnMegaBeam(colors[0], colors[1], 36);
+        BattleVfxCanvas.spawnOrb(false, colors[0], '#FFFFFF', 26, true);
+      }, 340);
+
+      applyFinalSuperDamage(620);
+    } else if (combo.vfxType === 'patronus') {
+      // 🦌 EXPECTO PATRONUM: magické nabití -> zářící stříbrný paprsek + blesky + záplava hvězd!
+      playerActor.classList.add('anim-super');
+      BattleVfxCanvas.spawnChargeGlow(0.30, 0.50, '#38BDF8', '#FFFFFF');
+      BattleVfxCanvas.spawnShockwave(0.30, 0.52, '#BAE6FD', 54);
+      SoundSystem.playSuperSpell();
+
+      setTimeout(() => {
+        if (!arenaState.active) return;
+        triggerStageFlash('flash-patronus');
+        BattleVfxCanvas.spawnMegaBeam('#38BDF8', '#FFFFFF', 38);
+        BattleVfxCanvas.spawnLightning(false, '#E0F2FE', '#FFFFFF', 5);
+        BattleVfxCanvas.spawnOrb(false, '#BAE6FD', '#FFFFFF', 26, true);
+      }, 340);
+
+      setTimeout(() => {
+        if (!arenaState.active) return;
+        BattleVfxCanvas.spawnLightning(false, '#38BDF8', '#FFFFFF', 4);
+      }, 540);
+
+      applyFinalSuperDamage(660);
+    } else if (combo.vfxType === 'meteor') {
+      // ☄️ METEORICKÝ DÉŠŤ / 🔥 DRAČÍ SALTO / 🌟 HVĚZDNÁ NOVA: 5 padajících meteorů s explozemi!
+      playerActor.classList.add(combo.anim || 'anim-wiz-leap');
+      if (isWizard) SoundSystem.playSuperSpell();
+      else SoundSystem.playSuperHit();
+
+      [0, 160, 320, 480, 640].forEach((d, i) => {
+        setTimeout(() => {
+          if (!arenaState.active) return;
+          const col = colors[i % colors.length];
+          BattleVfxCanvas.spawnOrb(false, col, '#FFFFFF', 18, true, { x: 0.25 + i * 0.08, y: 0.02 }, { x: 0.64 + i * 0.035, y: 0.56 });
+          setTimeout(() => {
+            if (!arenaState.active) return;
+            SoundSystem.playPunch();
+            triggerStageShake(i === 4);
+            BattleVfxCanvas.spawnShockwave(0.68 + (i % 3) * 0.04, 0.54, col, 52);
+            BattleVfxCanvas.spawnSparks(0.70, 0.52, colors, 18, 1.15);
+            if (i === 2) triggerStageFlash('flash-super');
+          }, 190);
+        }, d);
+      });
+
+      applyFinalSuperDamage(860);
+    } else if (combo.vfxType === 'cross-storm') {
+      // ⚔️ BLESKOVÝ PRŮLET: 6 rychlých křížových seků katanou -> finální X-exploze!
+      playerActor.classList.add('anim-hero-teleport-slash');
+      triggerStageFlash('flash-patronus');
+
+      [70, 180, 290, 400, 510, 620].forEach((d, i) => {
+        setTimeout(() => {
+          if (!arenaState.active) return;
+          SoundSystem.playPunch();
+          const ox = 0.66 + (i % 3) * 0.05;
+          const oy = 0.36 + (i % 2) * 0.22;
+          BattleVfxCanvas.spawnCrossSlash(ox, oy, colors[i % colors.length], 58);
+          BattleVfxCanvas.spawnSparks(ox, oy, colors, 14, 1.0);
+          resetActorAnims(enemyActor);
+          void enemyActor.offsetWidth;
+          enemyActor.classList.add('anim-hurt');
+        }, d);
+      });
+
+      setTimeout(() => {
+        if (!arenaState.active) return;
+        SoundSystem.playSuperHit();
+        triggerStageFlash('flash-super');
+        BattleVfxCanvas.spawnCrossSlash(0.72, 0.48, '#FFFFFF', 84);
+      }, 740);
+
+      applyFinalSuperDamage(780);
+    } else {
+      // 🌩️ BOUŘE KLADIVA / ❄️ LEDOVÁ BOUŘE / 🌪️ DRAČÍ TORNÁDO: 5 masivních blesků z nebe!
+      playerActor.classList.add(combo.anim || 'anim-super');
+      if (isWizard) SoundSystem.playSuperSpell();
+      else SoundSystem.playSuperHit();
+
+      [60, 210, 360, 510, 660].forEach((d, i) => {
+        setTimeout(() => {
+          if (!arenaState.active) return;
+          const col = colors[i % colors.length];
+          const tx = 0.62 + i * 0.045;
+          BattleVfxCanvas.spawnSkyLightning(tx, col, '#FFFFFF', 5.2);
+          BattleVfxCanvas.spawnShockwave(tx, 0.80, col, 58);
+          BattleVfxCanvas.spawnSparks(tx, 0.56, colors, 18, 1.15);
+          SoundSystem.playKick();
+          triggerStageShake(i === 4);
+          if (i === 0 || i === 4) triggerStageFlash('flash-patronus');
+        }, d);
+      });
+
+      applyFinalSuperDamage(780);
     }
-
-    setTimeout(() => {
-      if (!arenaState.active) return;
-      arenaState.enemyHp = Math.max(0, arenaState.enemyHp - combo.damage);
-      resetActorAnims(enemyActor);
-      void enemyActor.offsetWidth;
-      enemyActor.classList.add('anim-hurt');
-      triggerStageShake(true);
-
-      BattleVfxCanvas.spawnShockwave(0.74, 0.50, colors[0], 74);
-      BattleVfxCanvas.spawnSparks(0.74, 0.50, colors, 44, 1.38);
-
-      spawnVfx(combo.label + '!', 'super', 'center');
-      spawnVfx(`-${combo.damage} HP`, 'super-dmg', 'enemy');
-      updateBattleHud();
-    }, 260);
 
     setTimeout(() => {
       if (!arenaState.active) return;
@@ -1371,7 +1637,7 @@
       } else {
         loadNextQuestion();
       }
-    }, 980);
+    }, 1480);
   }
 
   // =========================================================================
@@ -1400,16 +1666,26 @@
   function triggerStageShake(strong = false) {
     const stage = document.getElementById('battle-stage');
     if (!stage) return;
-    stage.classList.remove('stage-shake', 'stage-shake-strong');
+    stage.classList.remove('stage-shake', 'stage-shake-strong', 'stage-rumble');
     void stage.offsetWidth;
     stage.classList.add(strong ? 'stage-shake-strong' : 'stage-shake');
     setTimeout(() => { stage.classList.remove('stage-shake', 'stage-shake-strong'); }, 420);
+  }
+
+  function triggerStageRumble() {
+    const stage = document.getElementById('battle-stage');
+    if (!stage) return;
+    stage.classList.remove('stage-shake', 'stage-shake-strong', 'stage-rumble');
+    void stage.offsetWidth;
+    stage.classList.add('stage-rumble');
+    setTimeout(() => { stage.classList.remove('stage-rumble'); }, 860);
   }
 
   const ALL_ACTOR_ANIMS = [
     'anim-sf-double-jab', 'anim-sf-uppercut', 'anim-sf-roundhouse',
     'anim-sf-flying-kick', 'anim-sf-somersault', 'anim-sf-tornado-combo',
     'anim-hero-dash-strike', 'anim-hero-teleport-slash', 'anim-hero-hammer-slam',
+    'anim-super-leap-slam',
     'anim-wiz-cast', 'anim-wiz-leap', 'anim-wiz-spin-cast', 'anim-super',
     'anim-enemy-attack', 'anim-enemy-dash', 'anim-enemy-double', 'anim-enemy-teleport',
     'anim-enemy-jump-slam', 'anim-enemy-swoop', 'anim-enemy-beam',
