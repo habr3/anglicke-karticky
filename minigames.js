@@ -1030,6 +1030,9 @@
     const playerActor = document.getElementById('battle-player-actor');
     const enemyActor = document.getElementById('battle-enemy-actor');
 
+    const CORRECT_ACTION_DELAY = 480; // pauza na ověření správné odpovědi před útokem
+    const WRONG_ACTION_DELAY = 650;   // o chvilku delší pauza na přečtení správného překladu
+
     if (chosen && chosen.isCorrect) {
       arenaState.correctCount += 1;
       arenaState.combo += 1;
@@ -1037,156 +1040,166 @@
       arenaState.specialCharge += 1;
 
       if (buttons[optionIdx]) buttons[optionIdx].classList.add('is-correct');
+      SoundSystem.playGood();
 
       const isSuper = arenaState.specialCharge >= 3;
       const damage = isSuper ? 20 : Math.min(14, 10 + (arenaState.combo - 1));
-
-      if (isSuper) {
-        arenaState.specialCharge = 0;
-        if (isWizard) SoundSystem.playSuperSpell();
-        else SoundSystem.playSuperHit();
-
-        resetActorAnims(playerActor);
-        void playerActor.offsetWidth;
-        if (!isWizard) setPlayerPose('punch');
-        playerActor.classList.add('anim-super');
-
-        if (isWizard) {
-          BattleVfxCanvas.spawnOrb(false, '#38BDF8', '#FFFFFF', 22, true);
-          BattleVfxCanvas.spawnLightning(false, '#BAE6FD', '#FFFFFF', 4.5);
-          triggerStageFlash('flash-patronus');
-        } else {
-          BattleVfxCanvas.spawnOrb(false, '#38BDF8', '#FEF08A', 22, true);
-          triggerStageFlash('flash-super');
-        }
-
-        setTimeout(() => {
-          arenaState.enemyHp = Math.max(0, arenaState.enemyHp - damage);
-          resetActorAnims(enemyActor);
-          void enemyActor.offsetWidth;
-          enemyActor.classList.add('anim-hurt');
-          triggerStageShake(true);
-
-          const superColors = isWizard
-            ? ['#E0F2FE', '#38BDF8', '#C084FC', '#FFFFFF']
-            : ['#38BDF8', '#FDE047', '#F97316', '#FFFFFF'];
-          BattleVfxCanvas.spawnShockwave(0.76, 0.52, superColors[0], 72);
-          BattleVfxCanvas.spawnSparks(0.76, 0.50, superColors, 42, 1.35);
-
-          spawnVfx(isWizard ? '✨ EXPECTO PATRONUM!' : '⚡ HADOUKEN SUPER!', 'super', 'center');
-          spawnVfx(`-${damage} HP`, 'super-dmg', 'enemy');
-          updateBattleHud();
-        }, 220);
-      } else if (isWizard) {
-        // WIZARD NORMAL SPELL
-        const spell = pickNonRepeatingMove(WIZARD_SPELLS);
-        SoundSystem.playSpell();
-
-        resetActorAnims(playerActor);
-        void playerActor.offsetWidth;
-        playerActor.classList.add(spell.anim);
-
-        if (spell.vfx === 'lightning') {
-          BattleVfxCanvas.spawnLightning(false, spell.colors[0], '#FFFFFF', 3.8);
-        } else if (spell.vfx === 'fireball') {
-          BattleVfxCanvas.spawnOrb(false, '#F97316', '#FEF08A', 16, false);
-        } else if (spell.vfx === 'starburst') {
-          BattleVfxCanvas.spawnLightning(false, '#FDE047', '#FFFFFF', 3.5);
-          triggerStageFlash('flash-super');
-        } else {
-          BattleVfxCanvas.spawnOrb(false, spell.colors[0], '#FFFFFF', 15, false);
-        }
-
-        setTimeout(() => {
-          arenaState.enemyHp = Math.max(0, arenaState.enemyHp - damage);
-          resetActorAnims(enemyActor);
-          void enemyActor.offsetWidth;
-          enemyActor.classList.add('anim-hurt');
-          triggerStageShake(false);
-
-          BattleVfxCanvas.spawnShockwave(0.76, 0.50, spell.colors[0], 50);
-          BattleVfxCanvas.spawnSparks(0.76, 0.50, spell.colors, 24, 1.05);
-
-          spawnVfx(spell.name, 'callout', 'center');
-          spawnVfx(`-${damage} HP`, 'dmg', 'enemy');
-          updateBattleHud();
-        }, 180);
-      } else {
-        // STREET FIGHTER NORMAL MOVE (kopy, údery, salta, komba!)
-        const move = pickNonRepeatingMove(FIGHTER_MOVES);
-        if (move.pose === 'kick' && typeof SoundSystem.playKick === 'function') {
-          SoundSystem.playKick();
-        } else {
-          SoundSystem.playPunch();
-        }
-
-        resetActorAnims(playerActor);
-        void playerActor.offsetWidth;
-        setPlayerPose(move.pose);
-        playerActor.classList.add(move.anim);
-
-        if (move.secondPose) {
-          setTimeout(() => setPlayerPose(move.secondPose), 220);
-        }
-
-        const hit1Time = move.doubleHit ? 150 : 190;
-        setTimeout(() => {
-          if (move.vfx === 'uppercut') {
-            BattleVfxCanvas.spawnSlashArc(0.72, 0.48, '#F97316', true);
-          } else if (move.vfx === 'kick-arc') {
-            BattleVfxCanvas.spawnSlashArc(0.72, 0.46, '#38BDF8', false);
-          } else if (move.vfx === 'shockwave') {
-            BattleVfxCanvas.spawnShockwave(0.75, 0.54, '#FDE047', 60);
-          } else {
-            BattleVfxCanvas.spawnSlashArc(0.73, 0.48, '#FDE047', false);
-          }
-
-          BattleVfxCanvas.spawnSparks(0.75, 0.48, move.colors, 22, 1.05);
-          resetActorAnims(enemyActor);
-          void enemyActor.offsetWidth;
-          enemyActor.classList.add('anim-hurt');
-          triggerStageShake(false);
-
-          if (!move.doubleHit) {
-            arenaState.enemyHp = Math.max(0, arenaState.enemyHp - damage);
-            spawnVfx(move.name, 'callout', 'center');
-            spawnVfx(`-${damage} HP`, 'dmg', 'enemy');
-            updateBattleHud();
-          } else {
-            const half1 = Math.floor(damage / 2);
-            arenaState.enemyHp = Math.max(0, arenaState.enemyHp - half1);
-            spawnVfx(`-${half1}`, 'dmg', 'enemy');
-            updateBattleHud();
-          }
-        }, hit1Time);
-
-        if (move.doubleHit) {
-          setTimeout(() => {
-            SoundSystem.playPunch();
-            const half2 = damage - Math.floor(damage / 2);
-            arenaState.enemyHp = Math.max(0, arenaState.enemyHp - half2);
-            BattleVfxCanvas.spawnShockwave(0.76, 0.46, '#FDE047', 48);
-            BattleVfxCanvas.spawnSparks(0.76, 0.46, move.colors, 24, 1.15);
-            triggerStageShake(true);
-            spawnVfx(move.name, 'callout', 'center');
-            spawnVfx(`-${half2} HP`, 'super-dmg', 'enemy');
-            updateBattleHud();
-          }, 340);
-        }
-      }
+      if (isSuper) arenaState.specialCharge = 0;
 
       setTimeout(() => {
-        resetActorAnims(playerActor);
-        resetActorAnims(enemyActor);
-        setPlayerPose('idle');
-        if (arenaState.enemyHp <= 0) {
-          finishBattle(true);
+        if (!arenaState.active) return;
+
+        if (isSuper) {
+          if (isWizard) SoundSystem.playSuperSpell();
+          else SoundSystem.playSuperHit();
+
+          resetActorAnims(playerActor);
+          void playerActor.offsetWidth;
+          if (!isWizard) setPlayerPose('punch');
+          playerActor.classList.add('anim-super');
+
+          if (isWizard) {
+            BattleVfxCanvas.spawnOrb(false, '#38BDF8', '#FFFFFF', 22, true);
+            BattleVfxCanvas.spawnLightning(false, '#BAE6FD', '#FFFFFF', 4.5);
+            triggerStageFlash('flash-patronus');
+          } else {
+            BattleVfxCanvas.spawnOrb(false, '#38BDF8', '#FEF08A', 22, true);
+            triggerStageFlash('flash-super');
+          }
+
+          setTimeout(() => {
+            if (!arenaState.active) return;
+            arenaState.enemyHp = Math.max(0, arenaState.enemyHp - damage);
+            resetActorAnims(enemyActor);
+            void enemyActor.offsetWidth;
+            enemyActor.classList.add('anim-hurt');
+            triggerStageShake(true);
+
+            const superColors = isWizard
+              ? ['#E0F2FE', '#38BDF8', '#C084FC', '#FFFFFF']
+              : ['#38BDF8', '#FDE047', '#F97316', '#FFFFFF'];
+            BattleVfxCanvas.spawnShockwave(0.76, 0.52, superColors[0], 72);
+            BattleVfxCanvas.spawnSparks(0.76, 0.50, superColors, 42, 1.35);
+
+            spawnVfx(isWizard ? '✨ EXPECTO PATRONUM!' : '⚡ HADOUKEN SUPER!', 'super', 'center');
+            spawnVfx(`-${damage} HP`, 'super-dmg', 'enemy');
+            updateBattleHud();
+          }, 220);
+        } else if (isWizard) {
+          // WIZARD NORMAL SPELL
+          const spell = pickNonRepeatingMove(WIZARD_SPELLS);
+          SoundSystem.playSpell();
+
+          resetActorAnims(playerActor);
+          void playerActor.offsetWidth;
+          playerActor.classList.add(spell.anim);
+
+          if (spell.vfx === 'lightning') {
+            BattleVfxCanvas.spawnLightning(false, spell.colors[0], '#FFFFFF', 3.8);
+          } else if (spell.vfx === 'fireball') {
+            BattleVfxCanvas.spawnOrb(false, '#F97316', '#FEF08A', 16, false);
+          } else if (spell.vfx === 'starburst') {
+            BattleVfxCanvas.spawnLightning(false, '#FDE047', '#FFFFFF', 3.5);
+            triggerStageFlash('flash-super');
+          } else {
+            BattleVfxCanvas.spawnOrb(false, spell.colors[0], '#FFFFFF', 15, false);
+          }
+
+          setTimeout(() => {
+            if (!arenaState.active) return;
+            arenaState.enemyHp = Math.max(0, arenaState.enemyHp - damage);
+            resetActorAnims(enemyActor);
+            void enemyActor.offsetWidth;
+            enemyActor.classList.add('anim-hurt');
+            triggerStageShake(false);
+
+            BattleVfxCanvas.spawnShockwave(0.76, 0.50, spell.colors[0], 50);
+            BattleVfxCanvas.spawnSparks(0.76, 0.50, spell.colors, 24, 1.05);
+
+            spawnVfx(spell.name, 'callout', 'center');
+            spawnVfx(`-${damage} HP`, 'dmg', 'enemy');
+            updateBattleHud();
+          }, 180);
         } else {
-          loadNextQuestion();
+          // STREET FIGHTER NORMAL MOVE (kopy, údery, salta, komba!)
+          const move = pickNonRepeatingMove(FIGHTER_MOVES);
+          if (move.pose === 'kick' && typeof SoundSystem.playKick === 'function') {
+            SoundSystem.playKick();
+          } else {
+            SoundSystem.playPunch();
+          }
+
+          resetActorAnims(playerActor);
+          void playerActor.offsetWidth;
+          setPlayerPose(move.pose);
+          playerActor.classList.add(move.anim);
+
+          if (move.secondPose) {
+            setTimeout(() => { if (arenaState.active) setPlayerPose(move.secondPose); }, 220);
+          }
+
+          const hit1Time = move.doubleHit ? 150 : 190;
+          setTimeout(() => {
+            if (!arenaState.active) return;
+            if (move.vfx === 'uppercut') {
+              BattleVfxCanvas.spawnSlashArc(0.72, 0.48, '#F97316', true);
+            } else if (move.vfx === 'kick-arc') {
+              BattleVfxCanvas.spawnSlashArc(0.72, 0.46, '#38BDF8', false);
+            } else if (move.vfx === 'shockwave') {
+              BattleVfxCanvas.spawnShockwave(0.75, 0.54, '#FDE047', 60);
+            } else {
+              BattleVfxCanvas.spawnSlashArc(0.73, 0.48, '#FDE047', false);
+            }
+
+            BattleVfxCanvas.spawnSparks(0.75, 0.48, move.colors, 22, 1.05);
+            resetActorAnims(enemyActor);
+            void enemyActor.offsetWidth;
+            enemyActor.classList.add('anim-hurt');
+            triggerStageShake(false);
+
+            if (!move.doubleHit) {
+              arenaState.enemyHp = Math.max(0, arenaState.enemyHp - damage);
+              spawnVfx(move.name, 'callout', 'center');
+              spawnVfx(`-${damage} HP`, 'dmg', 'enemy');
+              updateBattleHud();
+            } else {
+              const half1 = Math.floor(damage / 2);
+              arenaState.enemyHp = Math.max(0, arenaState.enemyHp - half1);
+              spawnVfx(`-${half1}`, 'dmg', 'enemy');
+              updateBattleHud();
+            }
+          }, hit1Time);
+
+          if (move.doubleHit) {
+            setTimeout(() => {
+              if (!arenaState.active) return;
+              SoundSystem.playPunch();
+              const half2 = damage - Math.floor(damage / 2);
+              arenaState.enemyHp = Math.max(0, arenaState.enemyHp - half2);
+              BattleVfxCanvas.spawnShockwave(0.76, 0.46, '#FDE047', 48);
+              BattleVfxCanvas.spawnSparks(0.76, 0.46, move.colors, 24, 1.15);
+              triggerStageShake(true);
+              spawnVfx(move.name, 'callout', 'center');
+              spawnVfx(`-${half2} HP`, 'super-dmg', 'enemy');
+              updateBattleHud();
+            }, 340);
+          }
         }
-      }, 940);
+
+        setTimeout(() => {
+          if (!arenaState.active) return;
+          resetActorAnims(playerActor);
+          resetActorAnims(enemyActor);
+          setPlayerPose('idle');
+          if (arenaState.enemyHp <= 0) {
+            finishBattle(true);
+          } else {
+            loadNextQuestion();
+          }
+        }, 920);
+      }, CORRECT_ACTION_DELAY);
     } else {
-      // ŠPATNÁ ODPOVĚĎ -> SOUPEŘ ÚTOČÍ
+      // ŠPATNÁ ODPOVĚĎ -> nejprve zvýrazníme správnou odpověď, pak soupeř zaútočí
       arenaState.combo = 0;
       arenaState.specialCharge = 0;
 
@@ -1194,47 +1207,53 @@
       q.options.forEach((opt, i) => {
         if (opt.isCorrect && buttons[i]) buttons[i].classList.add('is-reveal');
       });
-
-      SoundSystem.playEnemyHit();
-
-      resetActorAnims(enemyActor);
-      void enemyActor.offsetWidth;
-      enemyActor.classList.add('anim-enemy-attack');
-
-      const opp = arenaState.opponent;
-      const eColor = opp ? opp.attackColor : '#EF4444';
-      if (opp && opp.attackStyle === 'lightning') {
-        BattleVfxCanvas.spawnLightning(true, eColor, '#FFFFFF', 3.5);
-      } else if (opp && (opp.attackStyle === 'fireball' || opp.attackStyle === 'orb')) {
-        BattleVfxCanvas.spawnOrb(true, eColor, '#FEF08A', 15, false);
-      } else {
-        BattleVfxCanvas.spawnSlashArc(0.28, 0.50, eColor, false);
-      }
+      SoundSystem.playBad();
 
       setTimeout(() => {
-        arenaState.playerHp = Math.max(0, arenaState.playerHp - arenaState.enemyDamage);
-        resetActorAnims(playerActor);
-        void playerActor.offsetWidth;
-        playerActor.classList.add('anim-hurt');
-        triggerStageShake(false);
-        triggerStageFlash('flash-damage');
+        if (!arenaState.active) return;
+        SoundSystem.playEnemyHit();
 
-        BattleVfxCanvas.spawnShockwave(0.25, 0.50, eColor, 46);
-        BattleVfxCanvas.spawnSparks(0.25, 0.50, [eColor, '#FCA5A5', '#FFFFFF'], 20, 1);
-
-        spawnVfx(`-${arenaState.enemyDamage} HP`, 'player-dmg', 'player');
-        updateBattleHud();
-      }, 190);
-
-      setTimeout(() => {
         resetActorAnims(enemyActor);
-        resetActorAnims(playerActor);
-        if (arenaState.playerHp <= 0) {
-          finishBattle(false);
+        void enemyActor.offsetWidth;
+        enemyActor.classList.add('anim-enemy-attack');
+
+        const opp = arenaState.opponent;
+        const eColor = opp ? opp.attackColor : '#EF4444';
+        if (opp && opp.attackStyle === 'lightning') {
+          BattleVfxCanvas.spawnLightning(true, eColor, '#FFFFFF', 3.5);
+        } else if (opp && (opp.attackStyle === 'fireball' || opp.attackStyle === 'orb')) {
+          BattleVfxCanvas.spawnOrb(true, eColor, '#FEF08A', 15, false);
         } else {
-          loadNextQuestion();
+          BattleVfxCanvas.spawnSlashArc(0.28, 0.50, eColor, false);
         }
-      }, 1150);
+
+        setTimeout(() => {
+          if (!arenaState.active) return;
+          arenaState.playerHp = Math.max(0, arenaState.playerHp - arenaState.enemyDamage);
+          resetActorAnims(playerActor);
+          void playerActor.offsetWidth;
+          playerActor.classList.add('anim-hurt');
+          triggerStageShake(false);
+          triggerStageFlash('flash-damage');
+
+          BattleVfxCanvas.spawnShockwave(0.25, 0.50, eColor, 46);
+          BattleVfxCanvas.spawnSparks(0.25, 0.50, [eColor, '#FCA5A5', '#FFFFFF'], 20, 1);
+
+          spawnVfx(`-${arenaState.enemyDamage} HP`, 'player-dmg', 'player');
+          updateBattleHud();
+        }, 190);
+
+        setTimeout(() => {
+          if (!arenaState.active) return;
+          resetActorAnims(enemyActor);
+          resetActorAnims(playerActor);
+          if (arenaState.playerHp <= 0) {
+            finishBattle(false);
+          } else {
+            loadNextQuestion();
+          }
+        }, 980);
+      }, WRONG_ACTION_DELAY);
     }
   }
 
