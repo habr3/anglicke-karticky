@@ -686,7 +686,7 @@
       if (count > 0) {
         const opt = document.createElement('option');
         opt.value = ch.id;
-        opt.textContent = `${ch.emoji || '📘'} ${ch.title} (${count} slovíček)`;
+        opt.textContent = `${ch.icon || ch.emoji || '📘'} ${ch.title} (${count} slovíček)`;
         sel.appendChild(opt);
       }
     });
@@ -695,9 +695,73 @@
     sel.value = hasPrev ? prevValue : 'all';
     arenaState.selectedChapterId = sel.value;
 
-    if (typeof renderCustomSelect === 'function') {
-      renderCustomSelect(sel);
+    renderArenaChapterSelect(sel);
+  }
+
+  function renderArenaChapterSelect(sel) {
+    if (!sel || !sel.parentNode) return;
+    sel.classList.add('hidden');
+
+    let wrap = sel.parentNode.querySelector(`.custom-select-wrap[data-for="${sel.id}"]`);
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'custom-select-wrap';
+      wrap.setAttribute('data-for', sel.id);
+      sel.parentNode.insertBefore(wrap, sel.nextSibling);
     }
+
+    wrap.classList.remove('open');
+    wrap.innerHTML = '';
+
+    const options = Array.from(sel.options);
+    const selectedOpt = options.find(o => o.value === sel.value) || options[0];
+
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'custom-select-trigger';
+    trigger.innerHTML = `
+      <span class="custom-select-label">${escapeHtml(selectedOpt ? selectedOpt.textContent : 'Všechny kapitoly')}</span>
+      <span class="custom-select-arrow">▼</span>
+    `;
+
+    const menu = document.createElement('div');
+    menu.className = 'custom-select-menu hidden';
+
+    options.forEach(opt => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      const isSelected = opt.value === sel.value;
+      item.className = `custom-select-option${isSelected ? ' selected' : ''}`;
+      item.innerHTML = `
+        <span>${escapeHtml(opt.textContent)}</span>
+        <span class="custom-select-check">${isSelected ? '✓' : ''}</span>
+      `;
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        sel.value = opt.value;
+        arenaState.selectedChapterId = opt.value;
+        renderArenaChapterSelect(sel);
+        updateLobbyStartButton();
+      });
+      menu.appendChild(item);
+    });
+
+    trigger.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = wrap.classList.contains('open');
+      document.querySelectorAll('.custom-select-wrap.open').forEach(other => {
+        other.classList.remove('open');
+        const otherMenu = other.querySelector('.custom-select-menu');
+        if (otherMenu) otherMenu.classList.add('hidden');
+      });
+      if (!isOpen) {
+        wrap.classList.add('open');
+        menu.classList.remove('hidden');
+      }
+    });
+
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
   }
 
   function renderLobby() {
@@ -762,6 +826,10 @@
   // =========================================================================
 
   function startBattle() {
+    const chapSel = document.getElementById('arena-chapter-select');
+    if (chapSel && chapSel.value) {
+      arenaState.selectedChapterId = chapSel.value;
+    }
     const allWords = getAllAppWords();
     const sourceWords = getSourceWords(arenaState.selectedChapterId);
     if (allWords.length < 4 || sourceWords.length === 0) {
@@ -891,17 +959,26 @@
     const correctText = dir === 'cz-en' ? word.en : word.cz;
     const normCorrect = correctText.toLowerCase().trim();
 
-    const candidates = shuffleArray(arenaState.allWordsPool);
+    // Nejprve bereme 3 špatné možnosti ze stejné zvolené kapitoly; pokud má kapitola < 4 slovíčka, doplníme z ostatních kapitol
+    const primaryCandidates = shuffleArray(arenaState.wordPool);
+    const fallbackCandidates = shuffleArray(arenaState.allWordsPool);
     const distractors = [];
     const seen = new Set([normCorrect]);
 
-    for (let i = 0; i < candidates.length && distractors.length < 3; i++) {
-      const candidateText = dir === 'cz-en' ? candidates[i].en : candidates[i].cz;
-      const norm = candidateText.toLowerCase().trim();
-      if (!seen.has(norm) && candidateText.length > 0) {
-        seen.add(norm);
-        distractors.push(candidateText);
+    const collectFrom = (list) => {
+      for (let i = 0; i < list.length && distractors.length < 3; i++) {
+        const candidateText = dir === 'cz-en' ? list[i].en : list[i].cz;
+        const norm = candidateText.toLowerCase().trim();
+        if (!seen.has(norm) && candidateText.length > 0) {
+          seen.add(norm);
+          distractors.push(candidateText);
+        }
       }
+    };
+
+    collectFrom(primaryCandidates);
+    if (distractors.length < 3) {
+      collectFrom(fallbackCandidates);
     }
 
     const options = shuffleArray([
