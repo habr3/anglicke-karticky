@@ -1140,18 +1140,23 @@ function renderCustomSelect(sel) {
 
 function parseTextToWordPairs(text) {
   const lines = text.split('\n');
-  const results = [];
+  const rawPairs = [];
+  let leftCzHits = 0;
+  let rightCzHits = 0;
+  let hasBracketPronunciation = false;
+  const czDiacriticsRe = /[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]/;
 
   for (let rawLine of lines) {
     let line = rawLine.trim();
     if (!line) continue;
 
-    let en = "";
-    let cz = "";
+    let left = "";
+    let right = "";
 
     // 1. Případné závorky s psanou výslovností [...] nebo /.../ zahodíme, aby nešpinily překlad
     const bracketMatch = line.match(/(\[[^\]]+\]|\/[^\/]+\/)/);
     if (bracketMatch) {
+      hasBracketPronunciation = true;
       let before = line.substring(0, bracketMatch.index).trim();
       before = before.replace(/[-\s:=—–\t]+$/, '').trim();
 
@@ -1159,54 +1164,64 @@ function parseTextToWordPairs(text) {
       after = after.replace(/^[-\s:=—–\t]+/, '').trim();
 
       if (before && after) {
-        en = before;
-        cz = after;
+        left = before;
+        right = after;
       } else if (before && !after) {
         const subParts = before.split(/[-:=—–\t]+/);
         if (subParts.length >= 2) {
-          en = subParts[0].trim();
-          cz = subParts.slice(1).join('-').trim();
-        } else {
-          en = before;
+          left = subParts[0].trim();
+          right = subParts.slice(1).join('-').trim();
         }
       } else if (!before && after) {
         const subParts = after.split(/[-:=—–\t]+/);
         if (subParts.length >= 2) {
-          en = subParts[0].trim();
-          cz = subParts.slice(1).join('-').trim();
-        } else {
-          cz = after;
+          left = subParts[0].trim();
+          right = subParts.slice(1).join('-').trim();
         }
       }
     } else {
       // 2. Bez závorek: standardní oddělovače (-, :, =, tabulátor)
       const parts = line.split(/[-:=—–\t]+/);
       if (parts.length === 2) {
-        en = parts[0].trim();
-        cz = parts[1].trim();
+        left = parts[0].trim();
+        right = parts[1].trim();
       } else if (parts.length >= 3) {
         // Možné 3 sloupce bez závorek (např. daughter - dótr - dcera) -> prostřední sloupec zahodíme
-        en = parts[0].trim();
-        cz = parts.slice(2).join(' ').trim();
+        left = parts[0].trim();
+        right = parts.slice(2).join(' ').trim();
       }
     }
 
-    // Inteligentní kontrola: pokud je čeština vlevo a angličtina vpravo, srovnáme to
-    if (en && cz) {
-      const hasCzDiacriticsEn = /[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]/.test(en);
-      const hasCzDiacriticsCz = /[áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]/.test(cz);
-      if (hasCzDiacriticsEn && !hasCzDiacriticsCz) {
-        const tmp = en;
-        en = cz;
-        cz = tmp;
-      }
-      results.push({
-        en: normalizeAllCaps(en),
-        cz: normalizeAllCaps(cz)
-      });
+    if (left && right) {
+      const leftHasCz = czDiacriticsRe.test(left);
+      const rightHasCz = czDiacriticsRe.test(right);
+      if (leftHasCz && !rightHasCz) leftCzHits += 1;
+      if (rightHasCz && !leftHasCz) rightCzHits += 1;
+      rawPairs.push({ left, right, leftHasCz, rightHasCz });
     }
   }
-  return results;
+
+  // Určíme orientaci celého seznamu jednotně:
+  // - pokud má pravý sloupec víc české diakritiky (nebo jsou závorky s výslovností), je to EN - CZ
+  // - jinak (výchozí podle návodu "česky - anglicky") je to CZ - EN
+  const isLeftEnglish = rightCzHits > leftCzHits || (hasBracketPronunciation && leftCzHits === 0);
+
+  return rawPairs.map(pair => {
+    let en = isLeftEnglish ? pair.left : pair.right;
+    let cz = isLeftEnglish ? pair.right : pair.left;
+
+    // Pojistka pro ojedinělý otočený řádek s jasnou českou diakritikou
+    if (czDiacriticsRe.test(en) && !czDiacriticsRe.test(cz)) {
+      const tmp = en;
+      en = cz;
+      cz = tmp;
+    }
+
+    return {
+      en: normalizeAllCaps(en),
+      cz: normalizeAllCaps(cz)
+    };
+  });
 }
 
 function importWordsIntoChapter(chapterId, wordPairs) {

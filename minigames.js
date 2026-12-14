@@ -1714,9 +1714,6 @@
     const buttons = document.querySelectorAll('#battle-options-grid .battle-option-btn');
     const isWizard = arenaState.selectedGame === 'wizard';
 
-    const audioBtn = document.getElementById('battle-audio-btn');
-    if (audioBtn) audioBtn.classList.remove('hidden');
-
     arenaState.totalAnswered += 1;
 
     const playerActor = document.getElementById('battle-player-actor');
