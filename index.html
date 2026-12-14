@@ -393,9 +393,17 @@
             </div>
           </div>
 
-          <!-- OPPONENT SELECTOR -->
+          <!-- HERO SELECTOR (3 HRDINOVÉ S RŮZNÝMI ZBRANĚMI) -->
           <div class="setup-group">
-            <label class="setup-label">2. Vyber soupeře:</label>
+            <label class="setup-label">2. Vyber si bojovníka:</label>
+            <div id="arena-hero-grid" class="opponent-grid hero-grid">
+              <!-- Dynamically rendered per game -->
+            </div>
+          </div>
+
+          <!-- DIFFICULTY / OPPONENT TIER SELECTOR (3 ÚROVNĚ × 3 NEPŘÁTELÉ) -->
+          <div class="setup-group">
+            <label class="setup-label">3. Vyber obtížnost (3 soupeři se střídají):</label>
             <div id="arena-opponent-grid" class="opponent-grid">
               <!-- Dynamically rendered per game -->
             </div>
@@ -403,13 +411,13 @@
 
           <!-- CHAPTER / SOURCE SELECTOR -->
           <div class="setup-group">
-            <label class="setup-label" for="arena-chapter-select">3. Slovíčka pro souboj:</label>
+            <label class="setup-label" for="arena-chapter-select">4. Slovíčka pro souboj:</label>
             <select id="arena-chapter-select" class="select-full"></select>
           </div>
 
           <!-- TRANSLATION DIRECTION -->
           <div class="setup-group">
-            <label class="setup-label">4. Směr překladu:</label>
+            <label class="setup-label">5. Směr překladu:</label>
             <div class="chips-group" id="arena-mode-chips">
               <button type="button" class="chip active" data-arena-mode="cz-en">🇨🇿 ➔ 🇬🇧</button>
               <button type="button" class="chip" data-arena-mode="en-cz">🇬🇧 ➔ 🇨🇿</button>
@@ -503,6 +511,14 @@
 
             <div id="battle-options-grid" class="battle-options-grid">
               <!-- 4 option buttons rendered dynamically -->
+            </div>
+
+            <!-- SUPER COMBO CHOICE (2 MOŽNOSTI PŘI 3x KOMBU BEZ NARUŠENÍ FLOW) -->
+            <div id="battle-combo-picker" class="battle-combo-picker hidden">
+              <div class="combo-picker-header">⚡ SUPER KOMBO NABITO! Vyber speciální útok:</div>
+              <div id="battle-combo-buttons" class="battle-combo-buttons">
+                <!-- 2 combo buttons rendered dynamically -->
+              </div>
             </div>
           </div>
 

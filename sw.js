@@ -1,4 +1,4 @@
-const CACHE_NAME = 'slovicka-v33';
+const CACHE_NAME = 'slovicka-v34';
 const ASSETS = [
   './',
   './index.html',
@@ -13,13 +13,23 @@ const ASSETS = [
   './assets/fighter/player_idle.png',
   './assets/fighter/player_punch.png',
   './assets/fighter/player_kick.png',
+  './assets/fighter/hero_samurai.png',
+  './assets/fighter/hero_knight.png',
   './assets/fighter/enemy_ninja.png',
+  './assets/fighter/enemy_boxer.png',
   './assets/fighter/enemy_cyber.png',
+  './assets/fighter/enemy_ronin.png',
   './assets/fighter/enemy_dragon.png',
+  './assets/fighter/enemy_golem.png',
   './assets/wizard/player_idle.png',
+  './assets/wizard/hero_firemage.png',
+  './assets/wizard/hero_frost.png',
   './assets/wizard/enemy_pixie.png',
+  './assets/wizard/enemy_goblin.png',
   './assets/wizard/enemy_wraith.png',
-  './assets/wizard/enemy_basilisk.png'
+  './assets/wizard/enemy_gargoyle.png',
+  './assets/wizard/enemy_basilisk.png',
+  './assets/wizard/enemy_phoenix.png'
 ];
 
 self.addEventListener('install', (event) => {

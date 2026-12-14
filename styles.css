@@ -3410,3 +3410,204 @@ input:focus, select:focus, textarea:focus {
 .btn-practice-subtle:active {
   transform: scale(0.97);
 }
+
+
+/* ==========================================================================
+   V3: VÝBĚR ZE 2 SUPER KOMB, ZBRAŇOVÉ POHYBY HRDINŮ A STYLY NEPŘÁTEL
+   ========================================================================== */
+
+/* Super Combo Picker (nahradí 4 možnosti při 3x kombu bez narušení flow) */
+.battle-combo-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: comboPickerIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.battle-combo-picker.hidden {
+  display: none;
+}
+
+@keyframes comboPickerIn {
+  0% { opacity: 0; transform: scale(0.95); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.combo-picker-header {
+  text-align: center;
+  font-size: 0.82rem;
+  font-weight: 900;
+  color: #B45309;
+  background: #FEF3C7;
+  border: 1px solid #FCD34D;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.battle-combo-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.combo-choice-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 8px;
+  border-radius: var(--radius-md);
+  border: 2px solid transparent;
+  color: #FFFFFF;
+  font-family: inherit;
+  cursor: pointer;
+  min-height: 68px;
+  transition: transform 0.12s, filter 0.15s;
+}
+
+.combo-choice-btn.combo-opt-0 {
+  background: linear-gradient(135deg, #0284C7, #4F46E5);
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+}
+
+.combo-choice-btn.combo-opt-1 {
+  background: linear-gradient(135deg, #EA580C, #DC2626);
+  box-shadow: 0 6px 16px rgba(220, 38, 38, 0.35);
+}
+
+.combo-choice-btn:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.combo-choice-btn:active {
+  transform: scale(0.96);
+}
+
+.combo-choice-title {
+  font-size: 0.88rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.combo-choice-meta {
+  font-size: 0.72rem;
+  opacity: 0.92;
+}
+
+/* Smoother Hero Weapon Animations */
+.battle-actor.anim-hero-dash-strike {
+  animation: heroDashStrike 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-hero-teleport-slash {
+  animation: heroTeleportSlash 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-hero-hammer-slam {
+  animation: heroHammerSlam 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-wiz-spin-cast {
+  animation: wizSpinCast 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes heroDashStrike {
+  0% { transform: translate(0, 0) scale(1); }
+  18% { transform: translate(-12px, 6px) scale(0.94, 0.92); }
+  50% { transform: translate(106px, -6px) skewX(-8deg) scale(1.1); filter: drop-shadow(-10px 0 12px #38BDF8); }
+  75% { transform: translate(74px, 0) scale(1.02); }
+  100% { transform: translate(0, 0) scale(1); }
+}
+
+@keyframes heroTeleportSlash {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  20% { transform: translate(18px, -8px) scale(0.85); opacity: 0.15; filter: brightness(2.2); }
+  45% { transform: translate(112px, -10px) scale(1.14) rotate(8deg); opacity: 1; filter: drop-shadow(0 0 16px #38BDF8); }
+  72% { transform: translate(124px, -4px) scale(1.06); opacity: 0.25; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+
+@keyframes heroHammerSlam {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  32% { transform: translate(48px, -46px) rotate(-18deg) scale(1.1); }
+  60% { transform: translate(98px, 6px) rotate(14deg) scale(1.14); filter: drop-shadow(0 0 16px #FBBF24); }
+  80% { transform: translate(74px, 0) rotate(0deg); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes wizSpinCast {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  45% { transform: translate(26px, -20px) rotate(360deg) scale(1.1); filter: drop-shadow(0 0 18px #C084FC); }
+  100% { transform: translate(0, 0) rotate(360deg) scale(1); }
+}
+
+/* Distinct Enemy Attack Animations */
+.battle-actor.anim-enemy-dash {
+  animation: enemyDash 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-enemy-double {
+  animation: enemyDoublePunch 0.56s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-enemy-teleport {
+  animation: enemyTeleport 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-enemy-jump-slam {
+  animation: enemyJumpSlam 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-enemy-swoop {
+  animation: enemySwoop 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.battle-actor.anim-enemy-beam {
+  animation: enemyBeamCharge 0.54s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes enemyDash {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(12px, 4px) scale(0.95); }
+  52% { transform: translate(-96px, -8px) skewX(8deg) scale(1.1); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes enemyDoublePunch {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-72px, -4px) scale(1.06); }
+  42% { transform: translate(-44px, 0); }
+  66% { transform: translate(-98px, -10px) scale(1.12); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes enemyTeleport {
+  0% { transform: translate(0, 0); opacity: 1; }
+  22% { transform: translate(-16px, -6px) scale(0.85); opacity: 0.15; filter: brightness(2); }
+  48% { transform: translate(-106px, -8px) scale(1.14) rotate(-8deg); opacity: 1; }
+  74% { transform: translate(-116px, 0); opacity: 0.25; }
+  100% { transform: translate(0, 0); opacity: 1; }
+}
+
+@keyframes enemyJumpSlam {
+  0% { transform: translate(0, 0); }
+  34% { transform: translate(-46px, -48px) rotate(14deg) scale(1.1); }
+  62% { transform: translate(-94px, 6px) rotate(-10deg) scale(1.16); }
+  100% { transform: translate(0, 0); }
+}
+
+@keyframes enemySwoop {
+  0% { transform: translate(0, 0) rotate(0deg); }
+  30% { transform: translate(-30px, -36px) rotate(-14deg); }
+  58% { transform: translate(-102px, -10px) rotate(-20deg) scale(1.12); }
+  100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes enemyBeamCharge {
+  0% { transform: translate(0, 0) scale(1); }
+  30% { transform: translate(14px, -4px) scale(1.08); filter: brightness(1.5) drop-shadow(0 0 16px #F59E0B); }
+  60% { transform: translate(-24px, -2px) scale(1.12); filter: brightness(1.3); }
+  100% { transform: translate(0, 0) scale(1); }
+}
